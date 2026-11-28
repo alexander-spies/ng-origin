@@ -131,20 +131,21 @@ describe('start', () => {
     expect(line(ngOrigin.describe(button()), 'Page')).toBe('Page: /items/1 · route items/:itemId → ItemPage');
   });
 
-  it('falls back to the URL when the router cannot be read', () => {
+  it('falls back to the URL and warns once when the router cannot be read', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     history.replaceState(null, '', '/items/7');
-    const router = {
-      url: '/items/1',
-      get routerState(): never {
-        throw new Error('navigation in progress');
-      },
-    };
+    // An unexpected snapshot shape: the root is missing.
+    const router = { url: '/items/1', routerState: { snapshot: { root: null } } };
     const ngOrigin = started(undefined, [
       { provide: ROUTES, multi: true, useValue: [] },
       { provide: Router, useValue: router },
     ]);
+    const el = button();
 
-    expect(line(ngOrigin.describe(button()), 'Page')).toBe('Page: /items/7');
+    expect(line(ngOrigin.describe(el), 'Page')).toBe('Page: /items/7');
+    expect(line(ngOrigin.describe(el), 'Page')).toBe('Page: /items/7');
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith('ng-origin: could not read the router state', expect.any(TypeError));
   });
 
   it('reads window.ng when it is published after start', () => {
@@ -178,6 +179,38 @@ describe('start', () => {
     start({ modifier: 'ctrl-shift' }, testInjector([]));
 
     expect(warn).toHaveBeenCalledOnce();
+    expect(testWindow().ngOrigin).toBe(first);
+  });
+
+  it('removes window.ngOrigin when the injector is destroyed', () => {
+    const injector = testInjector([]);
+    start(undefined, injector);
+    expect(testWindow().ngOrigin).toBeDefined();
+
+    injector.destroy();
+
+    expect(Object.hasOwn(window, 'ngOrigin')).toBe(false);
+  });
+
+  it('keeps a window.ngOrigin that is not its own when the injector is destroyed', () => {
+    const injector = testInjector([]);
+    start(undefined, injector);
+    const other = { last: null, describe: () => '' };
+    Object.defineProperty(window, 'ngOrigin', { configurable: true, value: other });
+
+    injector.destroy();
+
+    expect(testWindow().ngOrigin).toBe(other);
+  });
+
+  it('a second start that was refused does not tear down the first', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const first = started(undefined);
+    const second = testInjector([]);
+    start(undefined, second);
+
+    second.destroy();
+
     expect(testWindow().ngOrigin).toBe(first);
   });
 });

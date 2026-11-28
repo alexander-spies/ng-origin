@@ -1,4 +1,4 @@
-import { type EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { DestroyRef, type EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { Router, ROUTES } from '@angular/router';
 import { validateConfig } from './config';
 import { buildDescription, type DescribeDeps } from './describe';
@@ -58,11 +58,20 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
     },
   };
   Object.defineProperty(window, 'ngOrigin', { configurable: true, value: ngOrigin });
+
+  // Undoes what this start set up once the app's injector is destroyed, so that a later start can run.
+  const teardown = (): void => {
+    const win = window as { ngOrigin?: unknown };
+    if (win.ngOrigin === ngOrigin) {
+      delete win.ngOrigin;
+    }
+  };
+  injector.get(DestroyRef).onDestroy(teardown);
 }
 
 /**
  * Reads the route through the app's router when the app provides routes, else from `location`. Without routes no
- * `Router` is injected, so none is created as a side effect. The reader never throws.
+ * `Router` is injected, so none is created as a side effect. The reader never throws; the first failure is logged once.
  */
 function routeReader(injector: EnvironmentInjector): () => RouteInfo {
   const fromLocation = (): RouteInfo => readRoute(location.pathname + location.search, undefined);
@@ -70,12 +79,19 @@ function routeReader(injector: EnvironmentInjector): () => RouteInfo {
     return fromLocation;
   }
   let router: Router | undefined;
+  let warned = false;
   return () => {
     try {
       router ??= runInInjectionContext(injector, () => inject(Router));
       return readRoute(router.url, toRouteNode(router.routerState.snapshot.root));
-    } catch {
-      // Expected: the router can be mid-navigation or destroyed; the URL from `location` still names the page.
+    } catch (error) {
+      // Injecting the `Router` throws once the injector is destroyed, and copying a router state of an unexpected shape
+      // (another Angular version, a replaced router) throws on missing parts. The URL from `location` still names the
+      // page.
+      if (!warned) {
+        warned = true;
+        console.warn('ng-origin: could not read the router state', error);
+      }
       return fromLocation();
     }
   };
