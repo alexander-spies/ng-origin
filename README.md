@@ -2,6 +2,82 @@
 
 Alt+Click any element in an Angular dev app to copy where it comes from: route, component, file, library and search anchors. Dev-mode only.
 
+## Install
+
+```sh
+npm i -D ng-origin
+```
+
+## Usage
+
+Register the provider in the app config. Standalone apps add it to `app.config.ts`:
+
+```ts
+import { ApplicationConfig, isDevMode } from '@angular/core';
+import { provideNgOrigin } from 'ng-origin';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    // ...your other providers
+    isDevMode() ? [provideNgOrigin({ appPrefixes: ['app-'], breakpoints: { md: 768, xl: 1440 } })] : [],
+  ],
+};
+```
+
+NgModule apps add it to the `providers` of the root module:
+
+```ts
+import { isDevMode, NgModule } from '@angular/core';
+import { provideNgOrigin } from 'ng-origin';
+
+@NgModule({
+  // ...declarations, imports, bootstrap
+  providers: [isDevMode() ? [provideNgOrigin({ appPrefixes: ['app-'] })] : []],
+})
+export class AppModule {}
+```
+
+Then Alt+Click an element in the running app. The origin block is copied to the clipboard and a short toast confirms
+it.
+
+- The tool runs in dev mode only. Production builds drop the runtime and all of its strings. Keep the `isDevMode()`
+  guard anyway, so that the small provider shell disappears from the bundle too.
+- The runtime loads lazily, as a separate chunk, after the app has bootstrapped.
+- Server renders skip it. There is no page to pick from.
+- To switch it off in one browser, run `localStorage.setItem('ng-origin', 'off')` and reload.
+
+## Configuration
+
+`provideNgOrigin(config?)` takes one optional object. Every option is optional.
+
+| Option        | Type                                                    | Default | Example                                  | Meaning                                                                                  |
+| ------------- | ------------------------------------------------------- | ------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `modifier`    | `'alt' \| 'ctrl-shift'`                                 | `'alt'` | `'ctrl-shift'`                           | Modifier key combination that, held during a click, picks an element.                    |
+| `appPrefixes` | `readonly string[]`                                     | `[]`    | `['app-']`                               | Selector prefixes that mark a component as part of the app. Used for the class anchor.   |
+| `libraries`   | `Readonly<Record<string, string>>`                      | `{}`    | `{ 'ui-': 'ui-kit' }`                    | Maps a selector prefix to the name of the library package it belongs to.                 |
+| `breakpoints` | `Readonly<Record<string, number>>`                      | `{}`    | `{ md: 768, xl: 1440 }`                  | Named breakpoints, mapping a name to its minimum width in pixels.                        |
+| `textKeys`    | `(text: string, element: Element) => readonly string[]` | unset   | `(text) => lookupKeys(text)`             | Resolves translation keys for a visible text. See Translation keys for a ready-made one. |
+| `context`     | `() => Readonly<Record<string, unknown>>`               | unset   | `() => ({ role: inject(Session).role })` | Supplies extra context values for the block.                                             |
+| `redact`      | `readonly RegExp[]`                                     | `[]`    | `[/ORDER-\d{4}/]`                        | Patterns whose matches are replaced by a redaction marker.                               |
+
+- `context` and `textKeys` run when an element is picked, not at startup, inside the environment injector's injection
+  context. `inject()` works in them, and they see the current state of the app.
+- `context` must return a plain object. Any other return value counts as a failure, see [Context](#context).
+- A config with the wrong shape logs one `console.error` that names the option, for example
+  `ng-origin: invalid config option "modifier": expected "alt" or "ctrl-shift"`. The tool does not start and the app
+  keeps running. Unknown options are rejected the same way.
+
+## Supported versions
+
+- Peer dependencies: `@angular/core` and `@angular/router` `^20.0.0 || ^21.0.0 || ^22.0.0`. In an app without a router
+  the block leaves out the route data.
+- Optional peer dependency: `@ngx-translate/core` `>=17.0.0`, needed only for the `ng-origin/ngx-translate` entry point
+  (`ngxTranslateTextKeys`, see Translation keys).
+- The only runtime dependency is `tslib`.
+
+No data leaves the page. The tool makes no network requests, posts no messages to other windows and writes no storage.
+A block leaves the page only through the clipboard and `window.ngOrigin`.
+
 ## Block format
 
 The copied text is a plain-text origin block. It has English labels, one line per label, in a fixed order. A line with
