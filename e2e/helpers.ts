@@ -1,18 +1,44 @@
 import type { Locator, Page } from '@playwright/test';
 
-/** Returns the origin block that `ngOrigin.describe` produces for the element with the given `data-testid`. */
-export async function describeByTestId(page: Page, testId: string): Promise<string> {
-  return page.evaluate((id) => {
-    const element = document.querySelector(`[data-testid="${id}"]`);
+/** Opens `url` and waits for `window.ngOrigin`, which the runtime defines after bootstrap. */
+export async function gotoReady(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await waitForNgOrigin(page);
+}
+
+/** Waits for `window.ngOrigin`. The runtime is loaded by a dynamic import after bootstrap. */
+export async function waitForNgOrigin(page: Page): Promise<void> {
+  await page.waitForFunction(() => 'ngOrigin' in window);
+}
+
+/** Returns the origin block that `ngOrigin.describe` produces for the first element matching `selector`. */
+export async function describeBySelector(page: Page, selector: string): Promise<string> {
+  await waitForNgOrigin(page);
+  return page.evaluate((query) => {
+    const element = document.querySelector(query);
     if (!element) {
-      throw new Error(`No element with data-testid="${id}"`);
+      throw new Error(`No element matches ${query}`);
     }
     const api = (window as unknown as { ngOrigin?: { describe(el: Element): string } }).ngOrigin;
     if (!api) {
       throw new Error('window.ngOrigin is not available');
     }
     return api.describe(element);
-  }, testId);
+  }, selector);
+}
+
+/** Returns the origin block that `ngOrigin.describe` produces for the element with the given `data-testid`. */
+export async function describeByTestId(page: Page, testId: string): Promise<string> {
+  return describeBySelector(page, `[data-testid="${testId}"]`);
+}
+
+/**
+ * Matches the whole block line `<text> (<path>/<file>.ts:<line>)`, the way an app component is written. The path
+ * format is left open; only the file name and a line number are checked.
+ */
+export function lineWithSource(text: string, file: string): RegExp {
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(String.raw`^${escaped} \(.*${file}\.ts:\d+\)$`, 'm');
 }
 
 export async function readClipboard(page: Page): Promise<string> {
