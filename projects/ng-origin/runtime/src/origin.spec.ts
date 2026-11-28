@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeNg } from '../../testing/fake-ng';
-import { isAppComponent, resolveOrigin, type ComponentInfo } from './origin';
+import { isAppComponent, resolveOrigin, type ComponentInfo, type OriginInfo } from './origin';
 
 function setup(html: string) {
   const root = document.createElement('div');
@@ -15,6 +15,10 @@ function names(infos: readonly ComponentInfo[]): string[] {
 
 function ids(elements: readonly Element[]): string[] {
   return elements.map((el) => el.id);
+}
+
+function origin(info: OriginInfo): { declaredIn?: string; chain: string[] } {
+  return { declaredIn: info.declaredIn?.type.name, chain: names(info.chain) };
 }
 
 describe('resolveOrigin', () => {
@@ -151,6 +155,38 @@ describe('resolveOrigin', () => {
 
     const toRoot = resolveOrigin(pick(), ng, undefined);
     expect(names(toRoot.chain)).toEqual(['NoteCard', 'ItemNotes', 'ItemDetailsPage', 'App']);
+  });
+
+  // Angular's getOwningComponent returns null for the host of a component that no template declares, such as a
+  // routed component; those hosts carry no data-owner here.
+  it('chain crosses hosts that no template declares', () => {
+    const { ng, pick, type } = setup(`
+      <demo-root data-component="App" data-app="app.ts:9">
+        <main data-owner="App">
+          <demo-help-panel data-component="HelpPanel" data-app="help-panel.ts:7">
+            <aside id="pick" data-owner="HelpPanel">Help</aside>
+          </demo-help-panel>
+          <ui-sidenav-content data-component="UiSidenavContent" data-owner="App">
+            <div data-owner="UiSidenavContent">
+              <demo-list-page data-component="ListPage" data-app="list-page.ts:5">
+                <p id="list-text" data-owner="ListPage">Items</p>
+              </demo-list-page>
+            </div>
+          </ui-sidenav-content>
+        </main>
+        <demo-page data-component="Page" data-app="page.ts:3">
+          <p id="page-text" data-owner="Page">Text</p>
+        </demo-page>
+      </demo-root>`);
+
+    // An outlet inside an element of the root template, with the page in another outlet.
+    const outlet = resolveOrigin(pick(), ng, type('Page'));
+    expect(origin(outlet)).toEqual({ declaredIn: 'HelpPanel', chain: ['HelpPanel', 'App'] });
+    // An outlet projected into a library component: the library level is skipped.
+    expect(names(resolveOrigin(pick('list-text'), ng, undefined).chain)).toEqual(['ListPage', 'App']);
+    // An outlet at the top level of the root template, whose DOM parent is the root host.
+    expect(names(resolveOrigin(pick('page-text'), ng, undefined).chain)).toEqual(['Page', 'App']);
+    expect(names(resolveOrigin(pick('page-text'), ng, type('Page')).chain)).toEqual(['Page']);
   });
 
   it('anchor scope includes the library host', () => {

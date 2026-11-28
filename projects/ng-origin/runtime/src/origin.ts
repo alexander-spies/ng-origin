@@ -109,7 +109,10 @@ function walkOwners(el: Element, context: Context): { inside: ComponentInfo[]; d
   return { inside };
 }
 
-/** App components from `declaredIn` upwards, library levels skipped, stopping after the page component. */
+/**
+ * App components from `declaredIn` upwards, library levels skipped, stopping after the page component. Crosses hosts
+ * that no template declares, such as routed components, so that the chain reaches the root component.
+ */
 function appChain(declaredIn: ComponentInfo | undefined, pageType: unknown, context: Context): ComponentInfo[] {
   const chain: ComponentInfo[] = [];
   let current = declaredIn;
@@ -120,10 +123,25 @@ function appChain(declaredIn: ComponentInfo | undefined, pageType: unknown, cont
     if (current.type === pageType) {
       break;
     }
-    const owner = ownerOfHost(current, context.ng);
-    current = owner === null ? undefined : context.info(owner);
+    const parent = parentComponent(current, context.ng);
+    current = parent === null ? undefined : context.info(parent);
   }
   return chain;
+}
+
+/**
+ * The component above `info` in the component tree: the owner of its host. A host that no template declares (a routed
+ * component, or one created through a `ViewContainerRef`) has no owner. It then belongs to the component around its
+ * DOM position: the component hosted by, or else owning, its nearest ancestor that is a host or has an owner.
+ */
+function parentComponent(info: ComponentInfo, ng: NgFacade): object | null {
+  const owner = ownerOfHost(info, ng);
+  if (owner !== null || info.host === null) {
+    return owner;
+  }
+  const parent = parentOf(info.host);
+  const around = parent === null ? null : originElement(parent, ng);
+  return around === null ? null : (ng.getComponent(around) ?? ng.getOwningComponent(around));
 }
 
 /**
