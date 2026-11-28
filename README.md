@@ -2,4 +2,217 @@
 
 Alt+Click any element in an Angular dev app to copy where it comes from: route, component, file, library and search anchors. Dev-mode only.
 
+## Block format
+
+The copied text is a plain-text origin block. It has English labels, one line per label, in a fixed order. A line with
+nothing to say is left out; there are no placeholders. Items within a line are separated by `·`, and a value cut at
+its limit ends with `…`. Every value comes from the running app and is never guessed.
+
+Example:
+
+```
+Page: /items/42?tab=history · route items/:itemId → ItemsPage (src/app/items/items-page.ts:14)
+Outlet sidebar: HelpPanel (src/app/help/help-panel.ts:6)
+Element: <a> "History" · href=/items/42/history · data-testid=item-history-link
+Inside: UiLink <ui-link> in UiToolbar <ui-toolbar> (ui-kit) · link=/items/42/history · type=default
+Declared in: ItemSummary (src/app/items/item-summary.ts:11)
+Projected into: CardShell (src/app/shared/card-shell.ts:5)
+Template: projects/ui-kit/src/link/ui-link.html:4
+Find: items.history · common.history · .demo-item-summary__actions · data-cypress=item-summary-footer · data-testid=item-history-link
+Chain: ItemSummary > ItemList > ItemsPage
+Context: lang=en · role=editor · viewport=1440×900 (lg)
+```
+
+A component counts as an app component when Angular dev mode provides source information (class name, file, line) for
+it. It is written as `ClassName (file:line)`, with the class name taken from that information, so a mangled runtime
+name such as `_ItemSummary` still reads `ItemSummary`. Any other component is a library component. It is written with
+its runtime class name and selector, never with a file, as in `UiLink <ui-link>` or `UiButton <button ui-button>`. The
+selector is the host's tag plus the attribute names of the first selector alternative that matches the host. The
+package in parentheses comes from the longest configured prefix that starts the selector's tag or one of its attribute
+names. Built-in prefixes are `mat-` → `@angular/material` and `cdk-` → `@angular/cdk`. Without a matching prefix the
+package is left out.
+
+### Page
+
+`Page: <path>?<query> · route <pattern> → <page component>`
+
+- Path and query come from the app URL. The query is cut at 80 characters.
+- The pattern joins the route config paths of the activated routes in the primary outlet with `/`, skipping empty
+  paths. It is `/` when all are empty. The page component is the component of the deepest activated primary route that
+  has one.
+- Without a router the line shows only the path and query.
+
+### Outlet
+
+`Outlet <name>: <component>`
+
+One line per named (non-primary) outlet with an activated component, directly after `Page`. The component is the one
+of the deepest activated route in that outlet that has a component. No named outlet, no line.
+
+### Element
+
+`Element: <tag> "<text>" · name=value …`
+
+- Text is the element's own text nodes, or its full text when it has none. Whitespace is collapsed and the text is cut
+  at 80 characters.
+- Attributes are shown when present, in this order: `id`, `role`, `type`, `name`, `aria-label`, `title`, `href`,
+  `data-cypress`, `data-testid`. `href` is cut at 80 characters. No other attribute is read.
+- The `value` attribute and current values are never included. The text of `input`, `textarea`, `select` and
+  content-editable elements is never included, nor the text of anything inside them. In those cases the line has no
+  quoted text.
+
+### Inside
+
+`Inside: <Component> <selector> (<package>) in <Component> <selector> · input=value · …`
+
+- Shown when the element is in the view of a library component, or is the host of one. It names that component, then
+  the library components around it, innermost first, joined with `in`.
+- At most 2 levels are shown. When more follow, the names end with ` in …`. A package is written once, after the last
+  of consecutive names that share it.
+- The inputs are those of the innermost component, by their template binding name, in declaration order. At most 6 are
+  shown, each value cut at 60 characters.
+- A signal input shows its current value. Values are written as text: strings as they are, numbers and booleans as
+  literals, arrays and plain objects as compact JSON. `undefined`, `null`, `''`, `false`, empty arrays and objects,
+  functions and values that cannot be written (for example circular objects) are skipped.
+- Left out when the element is in the view of an app component and is not a library component's host.
+
+### Declared in
+
+`Declared in: ClassName (file:line)`
+
+The first app component reached from the element by repeatedly moving to the component whose template contains the
+current element or component host. That is the component whose template contains the element, or, for an element in a
+library component's view, the component whose template contains the outermost library host. Left out when no app
+component is found.
+
+### Projected into / Rendered in
+
+`Projected into: <component>` or `Rendered in: CDK overlay`
+
+- Walking up the DOM from the element, skipping the hosts of the `Inside` components, the first component host found is
+  printed as `Projected into`. It is left out when that host is the `Declared in` component.
+- An element inside a CDK overlay container prints `Rendered in: CDK overlay` instead, and there is no `Projected into`
+  line.
+
+### Template
+
+`Template: <file>:<line>`
+
+Read from the `data-ng-source-location` attribute of the element, or of its nearest ancestor with the same owning
+component. The line is 1-based. Angular adds the attribute only when it is told to, see [Limits](#limits). Without it
+the line is left out. The line points at the template of the element's owner, so inside a library the file is the
+library's template, and an npm library without source locations gives no line.
+
+### Find
+
+`Find: <key> · <key> · .<class> · data-cypress=<value> · data-testid=<value>`
+
+Search anchors, in this order. The line is left out when there are none.
+
+- Up to 3 translation keys for the element's text, from the configured `textKeys` resolver. It is called only when the
+  element has text.
+- The longest class that starts with a configured app prefix, as `.<class>`.
+- `data-cypress` and `data-testid`.
+
+The class and test-id anchors are taken from the element itself, or else from its nearest ancestor in the view of the
+`Declared in` component that has one. A class on a library host written in the declaring template therefore counts. A
+class on an element of another component's view does not.
+
+If the resolver throws or returns something other than an array of strings, the keys are replaced by
+`(failed: <message>)`, followed by any class and test-id anchors. The error is also logged with `console.error`.
+
+### Chain
+
+`Chain: <Declared in> > … > <page component>`
+
+The names of the app components from `Declared in` up to and including the page component, library components
+skipped. When the page component is not on that path, the chain goes up to the root component. More than 6 names are
+shortened to the first 3, `…`, and the last 3. A chain of a single name is left out, for example when the element is
+declared in the page component itself.
+
+### Context
+
+`Context: key=value · … · viewport=<width>×<height> (<breakpoint>)`
+
+- The pairs come from the configured `context` callback, in their order. Values are written as in `Inside`, and pairs
+  that cannot be written, including `undefined` values, are skipped. The callback must return a plain object. Any other
+  return value counts as a failure.
+- The line always ends with the viewport size. The breakpoint name is added when breakpoints are configured and one is
+  active: the one with the largest minimum width not above the viewport width.
+- If the callback throws or returns something else, the pairs are replaced by `(failed: <message>)`, the viewport
+  stays, and the error is logged with `console.error`. The block is still produced and copied.
+
+### Note
+
+`Note: sensitive values redacted`
+
+Every line is scanned for secret-shaped strings, and each match is replaced with `«redacted»`. These are JWTs, `sk-…`
+and `sk_live_…` keys, AWS access key ids (`AKIA…`), GitHub and Slack tokens, hex or base64 blobs of 32 or more
+characters, and the configured `redact` patterns. Ordinary identifiers such as BEM classes, dotted translation keys,
+file paths, route patterns and component names are not redacted.
+
+The block ends with the note when anything was redacted, or when the picked element is a password field or has an
+`autocomplete` value for passwords, one-time codes or payment cards.
+
+### Elements that Angular did not create from a template
+
+An icon's inline SVG, `[innerHTML]` content and nodes inserted by other code have no owning component. Everything
+except the class and test-id anchors is resolved from the nearest Angular-rendered ancestor. The anchors are still read
+from the picked element and the ancestors in that scope.
+
+### More examples
+
+An element rendered in the CDK overlay:
+
+```
+Page: /
+Element: <button> "Archive" · role=menuitem
+Declared in: Widget (src/app/widget.ts:12)
+Rendered in: CDK overlay
+Context: viewport=1024×768
+```
+
+An app template with a source location, a redacted context value and the closing note:
+
+```
+Page: /widgets · route widgets → Widget (src/app/widget/widget.ts:12)
+Element: <button> "Archive"
+Inside: UiButton <button ui-button> (ui-kit)
+Declared in: Widget (src/app/widget/widget.ts:12)
+Template: src/app/widget/widget.html:5
+Find: widget.archive · .demo-widget__actions
+Context: ticket=«redacted» · lang=en · viewport=1024×768 (md)
+Note: sensitive values redacted
+```
+
+Without the Angular debug API only part of the block is available:
+
+```
+Page: / · route / → HomePage
+Element: <h1> "Welcome"
+Find: home.title · .demo-home__title
+Context: viewport=1024×768
+```
+
+### Limits
+
+- Redaction is best-effort. Review a block before you paste it somewhere you do not trust.
+- Only Chromium is tested.
+- Picking works with a mouse. There is no touch or pen picking.
+- Elements inside closed shadow roots cannot be reached. Open shadow roots are crossed.
+- `window.ng` and `ɵcmp` are Angular dev-mode internals. They can change between Angular major versions.
+- Numeric limits: text 80, `href` 80, query 80, input values 60, at most 6 inputs, at most 3 translation keys, 2
+  `Inside` levels, a chain over 6 shown as 3 + `…` + 3.
+
+The `Template` line needs source locations in the DOM. On Angular 22.1.4 and later, enable them in a development
+tsconfig only, never in a production build:
+
+```json
+{
+  "angularCompilerOptions": {
+    "enableTemplateSourceLocations": true
+  }
+}
+```
+
 License: MIT
