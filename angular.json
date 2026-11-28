@@ -94,6 +94,9 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "module": {
+              "browser": "projects/demo/src/main.module.ts"
             }
           },
           "defaultConfiguration": "production"
@@ -106,6 +109,10 @@
             },
             "development": {
               "buildTarget": "demo:build:development"
+            },
+            "module": {
+              "buildTarget": "demo:build:development,module",
+              "prebundle": false
             }
           },
           "defaultConfiguration": "development"
