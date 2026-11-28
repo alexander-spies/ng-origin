@@ -13,4 +13,8 @@ describe('formatSourceLocation', () => {
   it('returns the raw value when it has no parsable location', () => {
     expect(formatSourceLocation('garbage')).toBe('garbage');
   });
+
+  it.each(['@o:1,l:4,c:2', '   @o:1,l:4,c:2'])('returns the raw value when the template path is empty: %j', (raw) => {
+    expect(formatSourceLocation(raw)).toBe(raw);
+  });
 });

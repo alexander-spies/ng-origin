@@ -9,6 +9,10 @@ export function formatSourceLocation(raw: string): string {
   }
 
   const templatePath = raw.slice(0, at);
+  if (templatePath.trim() === '') {
+    return raw;
+  }
+
   const match = /(?:^|,)l:(\d+)/.exec(raw.slice(at + 1));
   if (!match) {
     return raw;
