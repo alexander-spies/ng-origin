@@ -1,7 +1,59 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import { CardShell } from '../shell/card-shell';
 
 @Component({
   selector: 'demo-home-page',
-  template: `<h1>Home</h1>`,
+  imports: [CardShell, MatButtonModule, MatMenuModule, MatFormFieldModule, MatSelectModule],
+  template: `
+    <h1>Home</h1>
+
+    <demo-card-shell>
+      <h2 header>Card</h2>
+      <a data-testid="projected-link" class="demo-home__link" href="/items/42/details/notes">Open item</a>
+    </demo-card-shell>
+
+    <button data-testid="material-button" mat-flat-button>Save</button>
+
+    <button data-testid="menu-trigger" mat-button [matMenuTriggerFor]="menu">Menu</button>
+    <mat-menu #menu="matMenu">
+      <button data-testid="menu-item-edit" mat-menu-item>Edit</button>
+    </mat-menu>
+
+    <mat-form-field>
+      <mat-label>Fruit</mat-label>
+      <mat-select data-testid="select">
+        <mat-option data-testid="option-apple" value="apple">Apple</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <ul class="demo-list">
+      @for (item of items; track item) {
+        <li class="demo-list__item" data-cypress="list-item">{{ item }}</li>
+      }
+    </ul>
+
+    <form>
+      <input data-testid="email-input" name="email" value="a@b.de" />
+      <input data-testid="password-input" type="password" name="password" autocomplete="current-password" />
+    </form>
+
+    <a data-testid="plain-link" href="/files/report.pdf">Report</a>
+
+    <button data-testid="counter-button" (click)="count.set(count() + 1)">Count</button>
+    <span data-testid="counter-value">{{ count() }}</span>
+
+    <button data-testid="disabled-button" disabled>Disabled</button>
+
+    <a data-testid="ticket-link" title="DEMO-1234" href="/tickets">Ticket</a>
+
+    <p data-testid="paragraph">Some text to select</p>
+  `,
 })
-export class HomePage {}
+export class HomePage {
+  protected readonly items = ['One', 'Two', 'Three'];
+  protected readonly count = signal(0);
+}

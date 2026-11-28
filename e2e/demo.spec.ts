@@ -6,3 +6,18 @@ test('lazy route with params and the sidebar outlet', async ({ page }) => {
   await expect(page.getByTestId('help-panel')).toBeVisible();
   await expect(page.getByTestId('note-action')).toBeVisible();
 });
+
+test('menu and select render their items', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('menu-trigger').click();
+  await expect(page.getByTestId('menu-item-edit')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('select').click();
+  await expect(page.getByTestId('option-apple')).toBeVisible();
+});
+
+test('plain click runs the handler', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('counter-button').click();
+  await expect(page.getByTestId('counter-value')).toHaveText('1');
+});
