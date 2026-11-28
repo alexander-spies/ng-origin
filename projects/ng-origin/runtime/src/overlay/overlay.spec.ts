@@ -168,4 +168,13 @@ describe('createOverlay', () => {
     expect(css).toContain('letter-spacing: initial !important');
     expect(css).toContain('opacity: 1');
   });
+
+  it('scopes the shadow base style to the parts so the style element stays hidden', () => {
+    createOverlay(document).showOutline(target(), 'a');
+    const root = document.querySelector('[data-ng-origin]') as HTMLElement;
+    const style = root.shadowRoot!.querySelector('style')!;
+    expect(style.textContent).toBe('[part] { all: initial; }');
+    expect(style.matches('[part]')).toBe(false);
+    expect(root.shadowRoot!.querySelectorAll('[part]')).toHaveLength(3);
+  });
 });

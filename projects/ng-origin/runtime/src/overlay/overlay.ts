@@ -41,7 +41,7 @@ export function createOverlay(doc: Document): Overlay {
     }
     const shadow = root.attachShadow({ mode: 'open' });
     const base = doc.createElement('style');
-    base.textContent = '* { all: initial; }';
+    base.textContent = '[part] { all: initial; }';
     shadow.appendChild(base);
     const make = (name: string, css: string): HTMLElement => {
       const el = doc.createElement('div');
