@@ -4,13 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testInjector } from '../../testing/injector';
 import { type NgOriginGlobal, start } from './start';
 
-// The router package ships partially compiled and needs the JIT compiler to load, so the tests replace its two
-// tokens. `start` only uses them as DI tokens.
-vi.mock('@angular/router', async () => {
-  const { InjectionToken } = await import('@angular/core');
-  return { ROUTES: new InjectionToken('ROUTES'), Router: class Router {} };
-});
-
 type TestWindow = Window & { ngOrigin?: NgOriginGlobal; ng?: unknown };
 
 function testWindow(): TestWindow {
@@ -38,9 +31,12 @@ function line(block: string, label: string): string | undefined {
   return block.split('\n').find((l) => l.startsWith(`${label}: `));
 }
 
+// The JIT compiler (test setup) publishes `window.ng`; tests that replace it get the original back.
+const originalNg = testWindow().ng;
+
 afterEach(() => {
   delete testWindow().ngOrigin;
-  delete testWindow().ng;
+  testWindow().ng = originalNg;
   document.body.replaceChildren();
   history.replaceState(null, '', '/');
   vi.restoreAllMocks();

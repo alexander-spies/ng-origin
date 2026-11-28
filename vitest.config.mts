@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['projects/ng-origin/**/*.spec.ts'],
+    setupFiles: ['projects/ng-origin/testing/jit.ts'],
   },
   resolve: {
     // Secondary entry points come first so that the exact-match primary alias never shadows them.
