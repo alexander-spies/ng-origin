@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "build:lib": "ng build ng-origin && cp README.md LICENSE CHANGELOG.md dist/ng-origin/",
+    "pack:check": "node scripts/check-pack.mjs"
   },
   "prettier": {
     "printWidth": 100,
