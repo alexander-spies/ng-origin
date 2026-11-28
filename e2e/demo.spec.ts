@@ -16,6 +16,15 @@ test('menu and select render their items', async ({ page }) => {
   await expect(page.getByTestId('option-apple')).toBeVisible();
 });
 
+test('language switch', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('title')).toHaveText('Startseite');
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByTestId('title')).toHaveText('Home');
+  await expect(page.getByTestId('new-items')).toHaveText('57 new items');
+  await expect(page.getByTestId('view-all')).toHaveText('Show all (57)');
+});
+
 test('plain click runs the handler', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('counter-button').click();

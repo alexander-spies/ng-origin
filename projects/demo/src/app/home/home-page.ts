@@ -1,15 +1,24 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CardShell } from '../shell/card-shell';
 
 @Component({
   selector: 'demo-home-page',
-  imports: [CardShell, MatButtonModule, MatMenuModule, MatFormFieldModule, MatSelectModule],
+  imports: [CardShell, MatButtonModule, MatMenuModule, MatFormFieldModule, MatSelectModule, TranslatePipe],
   template: `
-    <h1>Home</h1>
+    <h1 data-testid="title">{{ 'home.title' | translate }}</h1>
+
+    <button data-testid="lang-de" (click)="translate.use('de')">DE</button>
+    <button data-testid="lang-en" (click)="translate.use('en')">EN</button>
+
+    <a data-testid="view-all" class="demo-home__view-all" href="/items"
+      >{{ 'home.actions.viewAll' | translate }} (57)</a
+    >
+    <span data-testid="new-items">{{ 'home.newItems' | translate: { count: 57 } }}</span>
 
     <demo-card-shell>
       <h2 header>Card</h2>
@@ -54,6 +63,7 @@ import { CardShell } from '../shell/card-shell';
   `,
 })
 export class HomePage {
+  protected readonly translate = inject(TranslateService);
   protected readonly items = ['One', 'Two', 'Three'];
   protected readonly count = signal(0);
 }

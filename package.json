@@ -33,6 +33,7 @@
     "@angular/build": "^20.3.43",
     "@angular/cli": "^20.3.43",
     "@angular/compiler-cli": "^20.3.0",
+    "@ngx-translate/core": "^17.0.0",
     "@playwright/test": "^1.65.1",
     "@types/pngjs": "^6.0.5",
     "angular-eslint": "^20.7.0",
