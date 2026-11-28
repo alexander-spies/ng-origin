@@ -20,11 +20,11 @@ export interface OriginInfo {
   readonly chain: readonly ComponentInfo[];
   /** The element, then its ancestors in the view of `declaredIn`, nearest first. */
   readonly anchorScope: readonly Element[];
-  /** Raw `data-ng-source-location` of the element or its nearest same-owner ancestor carrying it. */
+  /** Raw `data-ng-source-location` of the origin element or its nearest same-owner ancestor carrying it. */
   readonly sourceLocation?: string;
 }
 
-/** Guards every walk against cycles in a broken component tree. */
+/** Guards the owner walks against cycles in a broken component tree. DOM walks need no limit. */
 const MAX_DEPTH = 50;
 
 const SOURCE_LOCATION = 'data-ng-source-location';
@@ -39,7 +39,12 @@ export function isAppComponent(info: ComponentInfo): boolean {
   return info.typeInfo.debugInfo !== undefined;
 }
 
-/** Resolves the components around `el`. `pageType` is the routed page component's class, if any. */
+/**
+ * Resolves the components around `el`. `pageType` is the routed page component's class, if any.
+ *
+ * Nodes Angular did not render from a template (an icon's inline SVG, `[innerHTML]` markup, inserted nodes) have no
+ * owner. Everything but the anchor scope is then resolved from the nearest Angular-rendered ancestor.
+ */
 export function resolveOrigin(el: Element, ng: NgFacade, pageType: unknown): OriginInfo {
   const infos = new Map<object, ComponentInfo>();
   const context: Context = {
@@ -55,21 +60,32 @@ export function resolveOrigin(el: Element, ng: NgFacade, pageType: unknown): Ori
     },
   };
 
-  const { inside, declaredIn } = walkOwners(el, context);
+  const originEl = originElement(el, ng);
+  const { inside, declaredIn } = originEl === null ? { inside: [] } : walkOwners(originEl, context);
   const anchorScope = [el];
   if (declaredIn !== undefined) {
     anchorScope.push(...ancestorsInView(el, declaredIn.instance, declaredIn.host, ng));
   }
-  const sourceLocation = findSourceLocation(el, ng);
+  const sourceLocation = originEl === null ? undefined : findSourceLocation(originEl, ng);
 
   return {
     inside,
     ...(declaredIn === undefined ? {} : { declaredIn }),
-    ...projection(el, inside, declaredIn, context),
+    ...projection(el, originEl, inside, declaredIn, context),
     chain: appChain(declaredIn, pageType, context),
     anchorScope,
     ...(sourceLocation === undefined ? {} : { sourceLocation }),
   };
+}
+
+/** `el` or its nearest ancestor that is a component host or has an owner; null if there is none. */
+function originElement(el: Element, ng: NgFacade): Element | null {
+  for (let node: Element | null = el; node !== null; node = parentOf(node)) {
+    if (ng.getComponent(node) !== null || ng.getOwningComponent(node) !== null) {
+      return node;
+    }
+  }
+  return null;
 }
 
 /** Collects library levels from the element upwards until the first app owner. */
@@ -110,9 +126,13 @@ function appChain(declaredIn: ComponentInfo | undefined, pageType: unknown, cont
   return chain;
 }
 
-/** The first component host above the element, `Inside` hosts skipped, unless it is `declaredIn`. */
+/**
+ * `'cdk-overlay'` when `el` is in the CDK overlay container. Otherwise the first component host above the origin
+ * element, `Inside` hosts skipped, unless it is `declaredIn`. Nothing without `declaredIn`.
+ */
 function projection(
   el: Element,
+  originEl: Element | null,
   inside: readonly ComponentInfo[],
   declaredIn: ComponentInfo | undefined,
   context: Context,
@@ -120,17 +140,18 @@ function projection(
   if (el.closest('.cdk-overlay-container') !== null) {
     return { projectedInto: 'cdk-overlay' };
   }
+  if (originEl === null || declaredIn === undefined) {
+    return {};
+  }
 
   const insideHosts = inside.map((info) => info.host);
-  let node = parentOf(el);
-  for (let depth = 0; node !== null && depth < MAX_DEPTH; depth++) {
+  for (let node = parentOf(originEl); node !== null; node = parentOf(node)) {
     if (!insideHosts.includes(node)) {
       const component = context.ng.getComponent(node);
       if (component !== null) {
-        return component === declaredIn?.instance ? {} : { projectedInto: context.info(component) };
+        return component === declaredIn.instance ? {} : { projectedInto: context.info(component) };
       }
     }
-    node = parentOf(node);
   }
   return {};
 }
@@ -143,8 +164,10 @@ function findSourceLocation(el: Element, ng: NgFacade): string | undefined {
   }
 
   const owner = ng.getOwningComponent(el);
-  const ownerHost = owner === null ? null : ng.getHostElement(owner);
-  for (const ancestor of ancestorsInView(el, owner, ownerHost, ng)) {
+  if (owner === null) {
+    return undefined;
+  }
+  for (const ancestor of ancestorsInView(el, owner, ng.getHostElement(owner), ng)) {
     const location = ancestor.getAttribute(SOURCE_LOCATION);
     if (location !== null) {
       return location;
@@ -157,14 +180,12 @@ function findSourceLocation(el: Element, ng: NgFacade): string | undefined {
  * Ancestors of `el`, nearest first, whose owner is `owner`, up to but excluding `stop`. Ancestors owned by other
  * components are skipped, not stopping points.
  */
-function ancestorsInView(el: Element, owner: object | null, stop: Element | null, ng: NgFacade): Element[] {
+function ancestorsInView(el: Element, owner: object, stop: Element | null, ng: NgFacade): Element[] {
   const found: Element[] = [];
-  let node = parentOf(el);
-  for (let depth = 0; node !== null && node !== stop && depth < MAX_DEPTH; depth++) {
+  for (let node = parentOf(el); node !== null && node !== stop; node = parentOf(node)) {
     if (ng.getOwningComponent(node) === owner) {
       found.push(node);
     }
-    node = parentOf(node);
   }
   return found;
 }

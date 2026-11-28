@@ -227,6 +227,67 @@ describe('resolveOrigin', () => {
     expect(resolveOrigin(pick('card-icon'), ng, undefined).sourceLocation).toBeUndefined();
   });
 
+  it('unowned svg inside a library host resolves from the host', () => {
+    const { ng, pick } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <mat-icon id="icon-host" data-component="MatIcon" data-owner="Widget" data-selectors='[["mat-icon"]]'>
+          <svg><path id="pick" d="M0 0h24v24H0z"></path></svg>
+        </mat-icon>
+      </demo-widget>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(names(origin.inside)).toEqual(['MatIcon']);
+    expect(origin.declaredIn?.type.name).toBe('Widget');
+    expect(origin.projectedInto).toBeUndefined();
+    expect(ids(origin.anchorScope)).toEqual(['pick', 'icon-host']);
+  });
+
+  it('unowned [innerHTML] markup resolves from its rendered ancestor', () => {
+    const { ng, pick, type } = setup(`
+      <demo-page data-component="Page" data-app="page.ts:3">
+        <demo-widget data-component="Widget" data-app="widget.ts:12" data-owner="Page">
+          <div id="rich" data-owner="Widget" data-ng-source-location="widget.html@o:80,l:6,c:4">
+            <p>Saved by <b id="pick">Admin</b></p>
+          </div>
+        </demo-widget>
+      </demo-page>`);
+
+    const origin = resolveOrigin(pick(), ng, type('Page'));
+
+    expect(origin.inside).toEqual([]);
+    expect(origin.declaredIn?.type.name).toBe('Widget');
+    expect(origin.projectedInto).toBeUndefined();
+    expect(names(origin.chain)).toEqual(['Widget', 'Page']);
+    expect(origin.anchorScope[0]).toBe(pick());
+    expect(ids(origin.anchorScope)).toEqual(['pick', 'rich']);
+    expect(origin.sourceLocation).toBe('widget.html@o:80,l:6,c:4');
+  });
+
+  it('degrades without an Angular-rendered ancestor', () => {
+    const { ng } = setup(`<demo-widget data-component="Widget" data-app="widget.ts:12"></demo-widget>`);
+    const loose = document.createElement('div');
+    loose.innerHTML = '<section><span id="pick">Saved</span></section>';
+    const el = loose.querySelector('#pick') as Element;
+
+    expect(resolveOrigin(el, ng, undefined)).toEqual({ inside: [], chain: [], anchorScope: [el] });
+  });
+
+  it('no projection without a declaring component', () => {
+    const { ng, pick } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <ui-toast id="pick" data-component="UiToast">Saved</ui-toast>
+      </demo-widget>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(names(origin.inside)).toEqual(['UiToast']);
+    expect(origin.declaredIn).toBeUndefined();
+    expect(origin.projectedInto).toBeUndefined();
+    expect(origin.chain).toEqual([]);
+    expect(ids(origin.anchorScope)).toEqual(['pick']);
+  });
+
   it('stops on owner cycles between library components', () => {
     const { ng, pick } = setup(`
       <ui-a data-component="A" data-owner="B">
