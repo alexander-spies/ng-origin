@@ -1,5 +1,5 @@
 import { activeBreakpoint } from './breakpoint';
-import type { ResolvedConfig } from './config';
+import { isPlainObject, type ResolvedConfig } from './config';
 import { readElement } from './element';
 import { type BlockData, formatBlock } from './format/block';
 import type { DebugInfo, NgFacade } from './ng-facade';
@@ -193,14 +193,6 @@ function contextPairs(deps: DescribeDeps): CallbackResult<readonly (readonly [st
     }
     return Object.entries(value);
   });
-}
-
-function isPlainObject(value: unknown): value is Readonly<Record<string, unknown>> {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
 }
 
 /** Runs an app callback step; a failure becomes `{ failed }` for the block and is logged with its stack. */

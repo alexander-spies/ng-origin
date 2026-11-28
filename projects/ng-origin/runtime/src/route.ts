@@ -1,4 +1,4 @@
-/** Minimal view of an activated route; a later task adapts Angular's `ActivatedRouteSnapshot` into it. */
+/** Minimal view of an activated route; `toRouteNode` adapts Angular's `ActivatedRouteSnapshot` into it. */
 export interface RouteNode {
   readonly outlet: string;
   readonly routeConfig?: { readonly path?: string } | null;
