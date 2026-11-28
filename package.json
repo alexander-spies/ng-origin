@@ -6,21 +6,14 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "vitest run",
     "build:lib": "ng build ng-origin && cp README.md LICENSE CHANGELOG.md dist/ng-origin/",
-    "pack:check": "node scripts/check-pack.mjs"
-  },
-  "prettier": {
-    "printWidth": 100,
-    "singleQuote": true,
-    "overrides": [
-      {
-        "files": "*.html",
-        "options": {
-          "parser": "angular"
-        }
-      }
-    ]
+    "pack:check": "node scripts/check-pack.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "playwright test",
+    "ci": "npm run lint && npm run format:check && npm test && npm run build:lib && npm run pack:check && npm run e2e"
   },
   "private": true,
   "dependencies": {
@@ -38,7 +31,16 @@
     "@angular/build": "^20.3.43",
     "@angular/cli": "^20.3.43",
     "@angular/compiler-cli": "^20.3.0",
+    "@playwright/test": "^1.65.1",
+    "@types/pngjs": "^6.0.5",
+    "angular-eslint": "^20.7.0",
+    "eslint": "^9.39.5",
+    "jsdom": "^31.0.1",
     "ng-packagr": "^20.3.0",
-    "typescript": "~5.9.2"
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.1",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^3.2.7"
   }
 }

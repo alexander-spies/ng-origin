@@ -11,10 +11,6 @@
       "ng-origin/ngx-translate": ["../ng-origin/ngx-translate/src/index.ts"]
     }
   },
-  "include": [
-    "src/**/*.ts"
-  ],
-  "exclude": [
-    "src/**/*.spec.ts"
-  ]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts"]
 }

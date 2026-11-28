@@ -1,0 +1,46 @@
+import type { Locator, Page } from '@playwright/test';
+
+/** Returns the origin block that `ngOrigin.describe` produces for the element with the given `data-testid`. */
+export async function describeByTestId(page: Page, testId: string): Promise<string> {
+  return page.evaluate((id) => {
+    const element = document.querySelector(`[data-testid="${id}"]`);
+    if (!element) {
+      throw new Error(`No element with data-testid="${id}"`);
+    }
+    const api = (window as unknown as { ngOrigin?: { describe(el: Element): string } }).ngOrigin;
+    if (!api) {
+      throw new Error('window.ngOrigin is not available');
+    }
+    return api.describe(element);
+  }, testId);
+}
+
+export async function readClipboard(page: Page): Promise<string> {
+  return page.evaluate(() => navigator.clipboard.readText());
+}
+
+export async function writeClipboard(page: Page, text: string): Promise<void> {
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+}
+
+/** Clicks the centre of `target` while holding the given modifier keys. */
+export async function pick(
+  page: Page,
+  target: Locator,
+  modifiers: ('Alt' | 'Shift' | 'Control')[] = ['Alt'],
+): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) {
+    throw new Error('Target has no bounding box');
+  }
+  for (const key of modifiers) {
+    await page.keyboard.down(key);
+  }
+  try {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  } finally {
+    for (const key of [...modifiers].reverse()) {
+      await page.keyboard.up(key);
+    }
+  }
+}
