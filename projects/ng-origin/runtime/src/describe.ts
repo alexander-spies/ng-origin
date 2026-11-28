@@ -66,7 +66,7 @@ export function buildDescription(el: Element, deps: DescribeDeps): Description {
       keys: textKeys(el, element.text, deps),
       ...anchors(origin?.anchorScope ?? [el], config.appPrefixes),
     },
-    chain: (origin?.chain ?? []).map((info) => info.typeInfo.debugInfo?.className ?? info.type.name),
+    chain: (origin?.chain ?? []).map((info) => info.typeInfo.debugInfo?.className ?? runtimeName(info.type)),
     context: contextPairs(deps),
     viewport: {
       width: viewport.width,
@@ -115,7 +115,19 @@ function componentName(info: ComponentInfo, libraries: Libraries): string {
 }
 
 function libraryName(info: ComponentInfo, match: SelectorMatch | undefined): string {
-  return match === undefined ? info.type.name : `${info.type.name} ${formatSelector(match)}`;
+  const name = runtimeName(info.type);
+  return match === undefined ? name : `${name} ${formatSelector(match)}`;
+}
+
+/**
+ * The runtime class name, without the single leading underscore that bundlers add to classes with static fields
+ * (esbuild: `var MatButton = class _MatButton { static ɵfac … }`). Used for every component written without source
+ * information.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- a component type is `instance.constructor`
+function runtimeName(type: Function): string {
+  const name = type.name;
+  return /^_[A-Z]/.test(name) ? name.slice(1) : name;
 }
 
 /** Uses the class name from the source information, which survives name mangling. */
@@ -133,7 +145,7 @@ function typeName(type: unknown, ng: NgFacade | undefined): string | undefined {
     return undefined;
   }
   const debugInfo = ng?.describeType(type).debugInfo;
-  return debugInfo === undefined ? type.name : appName(debugInfo);
+  return debugInfo === undefined ? runtimeName(type) : appName(debugInfo);
 }
 
 /** Class and test-id anchors, each from the first element of the scope that has one. */

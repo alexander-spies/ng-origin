@@ -210,6 +210,44 @@ describe('buildDescription', () => {
     expect(description.declaredInName).toBe('Widget');
   });
 
+  it('drops the bundler underscore from library class names', () => {
+    // esbuild compiles `class UiLink { static ɵfac … }` to `var UiLink = class _UiLink …`.
+    const { ng, pick } = setup(`
+      <demo-page data-component="Page" data-app="src/app/page.ts:3">
+        <ui-shell data-component="_UiShell" data-owner="Page" data-selectors='[["ui-shell"]]'>
+          <div data-owner="_UiShell">
+            <ui-link data-component="_UiLink" data-owner="Page" data-selectors='[["ui-link"]]'>
+              <a data-pick data-owner="_UiLink">Open</a>
+            </ui-link>
+          </div>
+        </ui-shell>
+      </demo-page>`);
+    const named = (name: string) => ({ [name]: class {} })[name];
+
+    const description = buildDescription(
+      pick(),
+      deps({
+        ng,
+        config: config({ libraries: { 'ui-': 'ui-kit' } }),
+        route: route({
+          outlets: [
+            { name: 'one', type: named('_UiPanel') },
+            { name: 'two', type: named('_lower') },
+            { name: 'three', type: named('__Double') },
+          ],
+        }),
+      }),
+    );
+
+    expect(line(description.text, 'Inside')).toBe('Inside: UiLink <ui-link> (ui-kit)');
+    expect(line(description.text, 'Projected into')).toBe('Projected into: UiShell <ui-shell> (ui-kit)');
+    expect(description.text).toContain('Outlet one: UiPanel\nOutlet two: _lower\nOutlet three: __Double\n');
+
+    // Without the facade, the page component has no source information and is written with its runtime name.
+    const degraded = buildDescription(pick(), deps({ route: route({ pageType: named('_HomePage') }) }));
+    expect(line(degraded.text, 'Page')).toBe('Page: / → HomePage');
+  });
+
   it('marks elements rendered in the CDK overlay', () => {
     const { ng, pick } = setup(`
       <demo-widget data-component="Widget" data-app="src/app/widget.ts:12"></demo-widget>

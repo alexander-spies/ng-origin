@@ -10,9 +10,6 @@ import {
   writeClipboard,
 } from './helpers';
 
-// Library components are written with their runtime class name. The dev server's esbuild turns
-// `class MatButton` into `var MatButton = class _MatButton`, so Material names carry a leading underscore.
-
 interface NgOriginWindow {
   ngOrigin?: { readonly last: string | null; describe(el: unknown): string };
 }
@@ -39,9 +36,10 @@ test('Material button', async ({ page }) => {
   await gotoReady(page, '/');
   const block = await describeByTestId(page, 'material-button');
 
-  expect(block).toMatch(/^Inside: _MatButton <button mat-flat-button> \(@angular\/material\)/m);
+  // The dev server's esbuild names the runtime class `_MatButton`; the block drops that bundler underscore.
+  expect(block).toMatch(/^Inside: MatButton <button mat-flat-button> \(@angular\/material\)/m);
   // The binding name `matButton`, not the property `appearance`; `false` and `undefined` inputs are skipped.
-  expect(lines(block)).toContain('Inside: _MatButton <button mat-flat-button> (@angular/material) · matButton=filled');
+  expect(lines(block)).toContain('Inside: MatButton <button mat-flat-button> (@angular/material) · matButton=filled');
   expect(block).toMatch(lineWithSource('Declared in: HomePage', 'home-page'));
 });
 
@@ -53,7 +51,7 @@ test('menu item in the overlay', async ({ page }) => {
 
   expect(lines(block)).toContain('Rendered in: CDK overlay');
   expect(block).not.toMatch(/^Projected into:/m);
-  expect(block).toMatch(/^Inside: _MatMenuItem <button mat-menu-item> \(@angular\/material\)/m);
+  expect(block).toMatch(/^Inside: MatMenuItem <button mat-menu-item> \(@angular\/material\)/m);
   expect(block).toMatch(lineWithSource('Declared in: HomePage', 'home-page'));
 });
 
@@ -63,7 +61,7 @@ test('select option in the overlay', async ({ page }) => {
   await expect(page.getByTestId('option-apple')).toBeVisible();
   const block = await describeByTestId(page, 'option-apple');
 
-  expect(block).toMatch(/^Inside: _MatOption <mat-option> \(@angular\/material\)/m);
+  expect(block).toMatch(/^Inside: MatOption <mat-option> \(@angular\/material\)/m);
   expect(lines(block)).toContain('Rendered in: CDK overlay');
   expect(block).not.toMatch(/^Projected into:/m);
 });

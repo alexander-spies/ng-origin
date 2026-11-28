@@ -26,7 +26,8 @@ Context: lang=en · role=editor · viewport=1440×900 (lg)
 A component counts as an app component when Angular dev mode provides source information (class name, file, line) for
 it. It is written as `ClassName (file:line)`, with the class name taken from that information, so a mangled runtime
 name such as `_ItemSummary` still reads `ItemSummary`. Any other component is a library component. It is written with
-its runtime class name and selector, never with a file, as in `UiLink <ui-link>` or `UiButton <button ui-button>`. The
+its runtime class name and selector, never with a file, as in `UiLink <ui-link>` or `UiButton <button ui-button>`. A
+single leading underscore that a bundler adds to the class name is dropped, so `_MatButton` reads `MatButton`. The
 selector is the host's tag plus the attribute names of the first selector alternative that matches the host. The
 package in parentheses comes from the longest configured prefix that starts the selector's tag or one of its attribute
 names. Built-in prefixes are `mat-` → `@angular/material` and `cdk-` → `@angular/cdk`. Without a matching prefix the
