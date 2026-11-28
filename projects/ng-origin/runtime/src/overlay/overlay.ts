@@ -27,14 +27,22 @@ export function createOverlay(doc: Document): Overlay {
     const root = doc.createElement('div');
     root.setAttribute('popover', 'manual');
     root.setAttribute('data-ng-origin', '');
+    // `all: initial` shields the root from app CSS; every property we rely on is then
+    // re-declared with !important. `display` is managed in setVisible().
     root.style.cssText =
-      'position: fixed; inset: 0; margin: 0; padding: 0; border: 0; background: transparent; ' +
-      'overflow: visible; width: 100vw; height: 100vh; max-width: none; max-height: none; ' +
-      'color: inherit; pointer-events: none;';
+      'all: initial !important; position: fixed !important; inset: 0 !important; ' +
+      'margin: 0 !important; padding: 0 !important; border: 0 !important; ' +
+      'background: transparent !important; overflow: visible !important; ' +
+      'width: 100vw !important; height: 100vh !important; max-width: none !important; ' +
+      'max-height: none !important; pointer-events: none !important; visibility: visible !important; ' +
+      'opacity: 1 !important; transform: none !important; display: none !important;';
     if (typeof root.showPopover !== 'function') {
-      root.style.zIndex = '2147483647';
+      useFallback(root);
     }
     const shadow = root.attachShadow({ mode: 'open' });
+    const base = doc.createElement('style');
+    base.textContent = '* { all: initial; }';
+    shadow.appendChild(base);
     const make = (name: string, css: string): HTMLElement => {
       const el = doc.createElement('div');
       el.setAttribute('part', name);
@@ -65,19 +73,51 @@ export function createOverlay(doc: Document): Overlay {
     }
   }
 
-  function ensureShown(p: Parts): void {
-    if (typeof p.root.showPopover !== 'function') return;
-    if (!shown) {
-      shown = true;
-      p.root.showPopover();
+  // Closed popovers must stay hidden, but `all: initial` would override the UA's display:none,
+  // so display is set explicitly: block while open (or in fallback mode), none otherwise.
+  function setVisible(root: HTMLElement, visible: boolean): void {
+    root.style.setProperty('display', visible ? 'block' : 'none', 'important');
+  }
+
+  // Used when the Popover API is missing or a popover call threw: draw as a plain fixed layer.
+  function useFallback(root: HTMLElement): void {
+    root.style.setProperty('z-index', '2147483647', 'important');
+    setVisible(root, true);
+  }
+
+  function isOpen(root: HTMLElement): boolean {
+    try {
+      return root.matches(':popover-open');
+    } catch {
+      return shown;
     }
   }
 
-  function raiseIfNeeded(p: Parts): void {
-    if (typeof p.root.showPopover !== 'function') return;
-    if (needsRaise(p.root)) {
-      p.root.hidePopover();
-      p.root.showPopover();
+  // Popover calls throw InvalidStateError for detached or already-open roots; picking must
+  // never break because of that, so every call is guarded.
+  function ensureOpen(p: Parts, mayRaise: boolean): void {
+    const root = p.root;
+    if (!root.isConnected) {
+      if (!doc.body) return;
+      doc.body.appendChild(root);
+      shown = false;
+    }
+    if (typeof root.showPopover !== 'function') {
+      useFallback(root);
+      return;
+    }
+    try {
+      if (!isOpen(root)) {
+        root.showPopover();
+        shown = true;
+      } else if (mayRaise && needsRaise(root)) {
+        root.hidePopover();
+        root.showPopover();
+      }
+      setVisible(root, true);
+    } catch {
+      shown = false;
+      useFallback(root);
     }
   }
 
@@ -91,8 +131,7 @@ export function createOverlay(doc: Document): Overlay {
       const p = prepare();
       const isNew = target !== lastTarget;
       lastTarget = target;
-      if (!shown) ensureShown(p);
-      else if (isNew) raiseIfNeeded(p);
+      ensureOpen(p, isNew);
       const rect = target.getBoundingClientRect();
       p.outline.style.display = 'block';
       p.outline.style.left = `${rect.left - 2}px`;
@@ -116,8 +155,7 @@ export function createOverlay(doc: Document): Overlay {
     },
     showToast(text) {
       const p = prepare();
-      if (!shown) ensureShown(p);
-      else raiseIfNeeded(p);
+      ensureOpen(p, true);
       p.toast.textContent = text;
       p.toast.style.display = 'block';
       if (toastTimer !== undefined) clearTimeout(toastTimer);

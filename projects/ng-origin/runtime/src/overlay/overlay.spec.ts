@@ -28,6 +28,24 @@ function target(): HTMLElement {
   return el;
 }
 
+// jsdom has no Popover API: emulate open state through an attribute and :popover-open.
+function stubPopover(): { show: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn> } {
+  const proto = HTMLElement.prototype as unknown as PopoverProto;
+  const show = vi.fn(function (this: HTMLElement) {
+    this.setAttribute('data-open', '');
+  });
+  const hide = vi.fn(function (this: HTMLElement) {
+    this.removeAttribute('data-open');
+  });
+  proto.showPopover = show;
+  proto.hidePopover = hide;
+  const matches = Element.prototype.matches;
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, s: string) {
+    return s === ':popover-open' ? this.hasAttribute('data-open') : matches.call(this, s);
+  });
+  return { show, hide };
+}
+
 describe('createOverlay', () => {
   const proto = HTMLElement.prototype as unknown as PopoverProto;
 
@@ -66,10 +84,7 @@ describe('createOverlay', () => {
   });
 
   it('re-raises only while a modal or another popover is open', () => {
-    const show = vi.fn();
-    const hide = vi.fn();
-    proto.showPopover = show;
-    proto.hidePopover = hide;
+    const { show, hide } = stubPopover();
     const overlay = createOverlay(document);
     overlay.showOutline(target(), 'a');
     expect(show).toHaveBeenCalledTimes(1);
@@ -90,10 +105,7 @@ describe('createOverlay', () => {
   });
 
   it('survives selector errors', () => {
-    const show = vi.fn();
-    const hide = vi.fn();
-    proto.showPopover = show;
-    proto.hidePopover = hide;
+    const { show, hide } = stubPopover();
     const overlay = createOverlay(document);
     overlay.showOutline(target(), 'a');
     vi.spyOn(document, 'querySelector').mockImplementation(() => {
@@ -124,5 +136,36 @@ describe('createOverlay', () => {
     overlay.hideOutline();
     expect(part('outline').style.display).toBe('none');
     expect(part('label').style.display).toBe('none');
+  });
+
+  it('keeps drawing with fallback styles when showPopover throws', () => {
+    proto.showPopover = () => {
+      throw new DOMException('nope', 'InvalidStateError');
+    };
+    proto.hidePopover = vi.fn();
+    const overlay = createOverlay(document);
+    expect(() => overlay.showOutline(target(), 'a')).not.toThrow();
+    expect(() => overlay.showToast('t')).not.toThrow();
+    const root = document.querySelector('[data-ng-origin]') as HTMLElement;
+    expect(root.style.getPropertyValue('z-index')).toBe('2147483647');
+    expect(root.style.getPropertyValue('display')).toBe('block');
+    expect(part('outline').style.display).toBe('block');
+    expect(part('toast').style.display).toBe('block');
+  });
+
+  it('re-attaches a root the app removed', () => {
+    const overlay = createOverlay(document);
+    overlay.showOutline(target(), 'a');
+    document.querySelector('[data-ng-origin]')!.remove();
+    overlay.showOutline(target(), 'b');
+    expect(document.querySelectorAll('[data-ng-origin]')).toHaveLength(1);
+    expect(part('label').textContent).toBe('b');
+  });
+
+  it('shields the root from app CSS', () => {
+    createOverlay(document).showOutline(target(), 'a');
+    const css = (document.querySelector('[data-ng-origin]') as HTMLElement).style.cssText;
+    expect(css).toContain('letter-spacing: initial !important');
+    expect(css).toContain('opacity: 1');
   });
 });
