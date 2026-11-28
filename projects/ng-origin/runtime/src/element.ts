@@ -30,13 +30,38 @@ export function readElement(el: Element): ElementInfo {
   };
 }
 
-function textAllowed(el: Element): boolean {
+function isEditableRoot(el: Element): boolean {
+  const editable = el.getAttribute('contenteditable');
+  return editable !== null && editable.trim().toLowerCase() !== 'false';
+}
+
+function isControl(el: Element): boolean {
   const tag = el.localName;
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || isEditableRoot(el);
+}
+
+function textAllowed(el: Element): boolean {
+  if (el.closest('select') !== null) {
     return false;
   }
-  const editable = el.getAttribute('contenteditable');
-  return editable === null || editable.trim().toLowerCase() === 'false';
+  for (let node: Element | null = el; node !== null; node = node.parentElement) {
+    if (isControl(node)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function collectText(el: Element): string {
+  let text = '';
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === 3) {
+      text += node.nodeValue ?? '';
+    } else if (node.nodeType === 1 && !isControl(node as Element)) {
+      text += collectText(node as Element);
+    }
+  }
+  return text;
 }
 
 function readText(el: Element): string | undefined {
@@ -46,7 +71,7 @@ function readText(el: Element): string | undefined {
       own += node.nodeValue ?? '';
     }
   }
-  const text = collapseWhitespace(own) || collapseWhitespace(el.textContent ?? '');
+  const text = collapseWhitespace(own) || collapseWhitespace(collectText(el));
   return text === '' ? undefined : text;
 }
 

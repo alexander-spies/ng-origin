@@ -47,6 +47,25 @@ describe('readElement', () => {
   });
 
   it.each([
+    ['<div><div contenteditable>typed draft</div></div>', undefined],
+    ['<div><textarea>initial</textarea></div>', undefined],
+    ['<div><select><option>One</option></select></div>', undefined],
+    ['<label><textarea>secret</textarea></label>', undefined],
+    ['<label>Notes <textarea>secret</textarea></label>', 'Notes'],
+    ['<div contenteditable><p>typed</p></div>', undefined],
+    ['<div contenteditable><p contenteditable="false">island</p></div>', undefined],
+  ])('never leaks control text through wrappers: %s', (html, expected) => {
+    const root = fixture(html);
+    const target = html.startsWith('<div contenteditable>') ? root.firstElementChild! : root;
+    expect(readElement(target).text).toBe(expected);
+  });
+
+  it('reads no text for an option inside a select', () => {
+    const select = fixture('<select><option>One</option></select>');
+    expect(readElement(select.querySelector('option')!).text).toBeUndefined();
+  });
+
+  it.each([
     ['type="password"', true],
     ['autocomplete="current-password"', true],
     ['autocomplete="new-password"', true],
