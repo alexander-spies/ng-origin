@@ -1,0 +1,251 @@
+import { describe, expect, it } from 'vitest';
+import { fakeNg } from '../../testing/fake-ng';
+import { isAppComponent, resolveOrigin, type ComponentInfo } from './origin';
+
+function setup(html: string) {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+  const pick = (id = 'pick'): Element => root.querySelector(`#${id}`) as Element;
+  return { ...fakeNg(root), pick };
+}
+
+function names(infos: readonly ComponentInfo[]): string[] {
+  return infos.map((info) => info.type.name);
+}
+
+function ids(elements: readonly Element[]): string[] {
+  return elements.map((el) => el.id);
+}
+
+describe('resolveOrigin', () => {
+  it('projected element', () => {
+    const { ng, pick, type, instance } = setup(`
+      <demo-page data-component="Page" data-app="page.ts:3">
+        <demo-card-shell data-component="CardShell" data-app="card-shell.ts:5" data-owner="Page">
+          <div class="demo-card-shell__body" data-owner="CardShell">
+            <a id="pick" data-owner="Page">Open</a>
+          </div>
+        </demo-card-shell>
+      </demo-page>`);
+
+    const origin = resolveOrigin(pick(), ng, type('Page'));
+
+    expect(origin.inside).toEqual([]);
+    expect(origin.declaredIn?.instance).toBe(instance('Page'));
+    expect(origin.projectedInto).not.toBe('cdk-overlay');
+    expect((origin.projectedInto as ComponentInfo).instance).toBe(instance('CardShell'));
+    expect(names(origin.chain)).toEqual(['Page']);
+  });
+
+  it('element in a library view', () => {
+    const { ng, pick, type } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <ui-link id="link-host" data-component="UiLink" data-owner="Widget"
+          data-selectors='[["ui-link"]]' data-inputs='{"link":"/x"}'>
+          <a id="pick" data-owner="UiLink">All</a>
+        </ui-link>
+      </demo-widget>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(names(origin.inside)).toEqual(['UiLink']);
+    expect(origin.declaredIn?.type).toBe(type('Widget'));
+    expect(origin.projectedInto).toBeUndefined();
+
+    const [link] = origin.inside;
+    expect(link.host).toBe(pick('link-host'));
+    expect(link.typeInfo.selectors).toEqual([['ui-link']]);
+    expect(ng.getInputs(link.instance)).toEqual({ link: '/x' });
+    expect(isAppComponent(link)).toBe(false);
+    expect(origin.declaredIn?.typeInfo.debugInfo).toEqual({
+      className: 'Widget',
+      filePath: 'widget.ts',
+      lineNumber: 12,
+    });
+    expect(isAppComponent(origin.declaredIn as ComponentInfo)).toBe(true);
+  });
+
+  it('library host itself', () => {
+    const { ng, pick } = setup(`
+      <demo-page data-component="Page" data-app="page.ts:3">
+        <button id="pick" data-component="MatButton" data-owner="Page"
+          data-selectors='[["button","mat-button",""]]'>Save</button>
+      </demo-page>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(names(origin.inside)).toEqual(['MatButton']);
+    expect(origin.inside[0].host).toBe(pick());
+    expect(origin.declaredIn?.type.name).toBe('Page');
+  });
+
+  it('nested library levels', () => {
+    const { ng, pick } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <ui-card data-component="UiCard" data-owner="Widget">
+          <mat-paginator data-component="MatPaginator" data-owner="UiCard">
+            <button data-component="MatIconButton" data-owner="MatPaginator">
+              <span id="pick" data-owner="MatIconButton">next</span>
+            </button>
+          </mat-paginator>
+        </ui-card>
+      </demo-widget>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(origin.inside.length).toBe(3);
+    expect(names(origin.inside)).toEqual(['MatIconButton', 'MatPaginator', 'UiCard']);
+    expect(origin.declaredIn?.type.name).toBe('Widget');
+  });
+
+  it('no projection', () => {
+    const { ng, pick } = setup(`
+      <demo-page data-component="Page" data-app="page.ts:3">
+        <demo-widget data-component="Widget" data-app="widget.ts:12" data-owner="Page">
+          <section data-owner="Widget">
+            <a id="pick" data-owner="Widget">More</a>
+          </section>
+        </demo-widget>
+      </demo-page>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(origin.declaredIn?.type.name).toBe('Widget');
+    expect(origin.projectedInto).toBeUndefined();
+  });
+
+  it('cdk overlay', () => {
+    const { ng, pick } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12"></demo-widget>
+      <div class="cdk-overlay-container">
+        <div class="cdk-overlay-pane">
+          <ui-card data-component="UiCard" data-owner="Widget">
+            <a id="pick" data-owner="Widget">Archive</a>
+          </ui-card>
+        </div>
+      </div>`);
+
+    const origin = resolveOrigin(pick(), ng, undefined);
+
+    expect(origin.projectedInto).toBe('cdk-overlay');
+    expect(origin.declaredIn?.type.name).toBe('Widget');
+  });
+
+  it('chain to the page', () => {
+    const { ng, pick, type } = setup(`
+      <demo-app data-component="App" data-app="app.ts:9">
+        <demo-item-details-page data-component="ItemDetailsPage" data-app="item-details-page.ts:14" data-owner="App">
+          <demo-item-notes data-component="ItemNotes" data-app="item-notes.ts:11" data-owner="ItemDetailsPage">
+            <ui-card data-component="UiCard" data-owner="ItemNotes">
+              <demo-note-card data-component="NoteCard" data-app="note-card.ts:7" data-owner="UiCard">
+                <p id="pick" data-owner="NoteCard">First note</p>
+              </demo-note-card>
+            </ui-card>
+          </demo-item-notes>
+        </demo-item-details-page>
+      </demo-app>`);
+
+    const toPage = resolveOrigin(pick(), ng, type('ItemDetailsPage'));
+    expect(names(toPage.chain)).toEqual(['NoteCard', 'ItemNotes', 'ItemDetailsPage']);
+    expect(toPage.chain[0]).toBe(toPage.declaredIn);
+
+    const toRoot = resolveOrigin(pick(), ng, undefined);
+    expect(names(toRoot.chain)).toEqual(['NoteCard', 'ItemNotes', 'ItemDetailsPage', 'App']);
+  });
+
+  it('anchor scope includes the library host', () => {
+    const { ng, pick } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <ui-link id="link-host" class="demo-widget__link" data-component="UiLink" data-owner="Widget">
+          <span id="link-inner" data-owner="UiLink">
+            <a id="pick" data-owner="UiLink">All</a>
+          </span>
+        </ui-link>
+      </demo-widget>`);
+
+    const { anchorScope } = resolveOrigin(pick(), ng, undefined);
+
+    expect(ids(anchorScope)).toEqual(['pick', 'link-host']);
+    expect(anchorScope.filter((el) => el.getAttribute('data-owner') === 'UiLink')).toEqual([pick()]);
+  });
+
+  it('anchor scope stops at other views', () => {
+    const { ng, pick } = setup(`
+      <demo-page data-component="Page" data-app="page.ts:3">
+        <div id="page-div" data-owner="Page">
+          <demo-widget id="widget-host" data-component="Widget" data-app="widget.ts:12" data-owner="Page">
+            <section id="widget-section" data-owner="Widget">
+              <demo-other id="other-host" data-component="Other" data-app="other.ts:4" data-owner="Widget">
+                <div id="other-div" data-owner="Other">
+                  <a id="pick" data-owner="Widget">Open</a>
+                </div>
+              </demo-other>
+            </section>
+          </demo-widget>
+        </div>
+      </demo-page>`);
+
+    const { anchorScope } = resolveOrigin(pick(), ng, undefined);
+
+    expect(ids(anchorScope)).toEqual(['pick', 'other-host', 'widget-section']);
+    expect(anchorScope).not.toContain(pick('other-div'));
+  });
+
+  it('anchor scope crosses an open shadow root', () => {
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <ui-card id="card-host" data-component="UiCard" data-owner="Widget"></ui-card>
+      </demo-widget>`;
+    const cardHost = root.querySelector('#card-host') as Element;
+    const shadow = cardHost.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<div data-owner="UiCard"><a id="pick" data-owner="UiCard">More</a></div>';
+    const { ng } = fakeNg(root);
+
+    const origin = resolveOrigin(shadow.querySelector('#pick') as Element, ng, undefined);
+
+    expect(names(origin.inside)).toEqual(['UiCard']);
+    expect(origin.declaredIn?.type.name).toBe('Widget');
+    expect(ids(origin.anchorScope)).toEqual(['pick', 'card-host']);
+  });
+
+  it('template location from same-owner ancestor', () => {
+    const { ng, pick } = setup(`
+      <demo-widget data-component="Widget" data-app="widget.ts:12">
+        <section id="own" data-owner="Widget" data-ng-source-location="widget.html@o:40,l:3,c:2">
+          <ui-card data-component="UiCard" data-owner="Widget">
+            <div data-owner="UiCard" data-ng-source-location="card.html@o:0,l:0,c:0">
+              <span id="pick" data-owner="Widget">Note</span>
+            </div>
+            <i id="card-icon" data-owner="UiCard"></i>
+          </ui-card>
+        </section>
+      </demo-widget>`);
+
+    expect(resolveOrigin(pick(), ng, undefined).sourceLocation).toBe('widget.html@o:40,l:3,c:2');
+    expect(resolveOrigin(pick('own'), ng, undefined).sourceLocation).toBe('widget.html@o:40,l:3,c:2');
+    expect(resolveOrigin(pick('card-icon'), ng, undefined).sourceLocation).toBeUndefined();
+  });
+
+  it('stops on owner cycles between library components', () => {
+    const { ng, pick } = setup(`
+      <ui-a data-component="A" data-owner="B">
+        <ui-b data-component="B" data-owner="A">
+          <span id="pick" data-owner="A">x</span>
+        </ui-b>
+      </ui-a>`);
+
+    expect(() => resolveOrigin(pick(), ng, undefined)).not.toThrow();
+  });
+
+  it('stops on owner cycles between app components', () => {
+    const { ng, pick } = setup(`
+      <demo-a data-component="A" data-app="a.ts:1" data-owner="B">
+        <demo-b data-component="B" data-app="b.ts:1" data-owner="A">
+          <span id="pick" data-owner="A">x</span>
+        </demo-b>
+      </demo-a>`);
+
+    expect(() => resolveOrigin(pick(), ng, undefined)).not.toThrow();
+  });
+});
