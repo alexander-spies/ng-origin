@@ -25,6 +25,19 @@ test('language switch', async ({ page }) => {
   await expect(page.getByTestId('view-all')).toHaveText('Show all (57)');
 });
 
+test('dialog button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('open-dialog').click();
+  await page.getByTestId('dialog-button').click();
+  await expect(page.getByTestId('dialog-clicks')).toHaveText('1');
+});
+
+test('popover button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('open-popover').click();
+  await expect(page.getByTestId('popover-button')).toBeVisible();
+});
+
 test('plain click runs the handler', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('counter-button').click();

@@ -60,10 +60,23 @@ import { CardShell } from '../shell/card-shell';
     <a data-testid="ticket-link" title="DEMO-1234" href="/tickets">Ticket</a>
 
     <p data-testid="paragraph">Some text to select</p>
+
+    <button data-testid="open-dialog" (click)="dialog.showModal()">Open dialog</button>
+    <dialog #dialog data-testid="native-dialog">
+      <button data-testid="dialog-button" (click)="dialogClicks.set(dialogClicks() + 1)">Confirm</button>
+      <span data-testid="dialog-clicks">{{ dialogClicks() }}</span>
+      <button data-testid="close-dialog" (click)="dialog.close()">Close</button>
+    </dialog>
+
+    <button data-testid="open-popover" popovertarget="demo-popover">Open popover</button>
+    <div id="demo-popover" popover data-testid="popover">
+      <button data-testid="popover-button">Inside popover</button>
+    </div>
   `,
 })
 export class HomePage {
   protected readonly translate = inject(TranslateService);
   protected readonly items = ['One', 'Two', 'Three'];
   protected readonly count = signal(0);
+  protected readonly dialogClicks = signal(0);
 }
