@@ -16,13 +16,13 @@ export function redact(text: string, extra: readonly RegExp[]): { readonly text:
   };
 
   const builtIn: readonly RegExp[] = [
-    /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g,
-    /sk-[A-Za-z0-9_-]{20,}/g,
-    /sk_live_[A-Za-z0-9]{16,}/g,
-    /AKIA[0-9A-Z]{16}/g,
-    /gh[pousr]_[A-Za-z0-9]{36,}/g,
-    /github_pat_[A-Za-z0-9_]{22,}/g,
-    /xox[abposr]-[A-Za-z0-9-]{10,}/g,
+    /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g,
+    /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}/g,
+    /(?<![A-Za-z0-9_-])sk_live_[A-Za-z0-9]{16,}/g,
+    /(?<![A-Za-z0-9_-])AKIA[0-9A-Z]{16}/g,
+    /(?<![A-Za-z0-9_-])gh[pousr]_[A-Za-z0-9]{36,}/g,
+    /(?<![A-Za-z0-9_-])github_pat_[A-Za-z0-9_]{22,}/g,
+    /(?<![A-Za-z0-9_-])xox[abposr]-[A-Za-z0-9-]{10,}/g,
     /\b[0-9a-fA-F]{32,}\b/g,
   ];
   for (const pattern of builtIn) {
@@ -38,8 +38,15 @@ export function redact(text: string, extra: readonly RegExp[]): { readonly text:
   });
 
   for (const pattern of extra) {
-    const flags = pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g';
-    replaceAll(new RegExp(pattern.source, flags));
+    const flags = pattern.flags.replace('y', '');
+    const global = new RegExp(pattern.source, flags.includes('g') ? flags : flags + 'g');
+    result = result.replace(global, (match) => {
+      if (match === '') {
+        return match;
+      }
+      redacted = true;
+      return REDACTED;
+    });
   }
 
   return { text: result, redacted };

@@ -30,6 +30,10 @@ describe('redact', () => {
     'OrderHistoryOverviewWidgetComponent',
     '550e8400-e29b-41d4-a716-446655440000',
     '/assets/i18n/de.json',
+    'task-list-item-container-wrapper',
+    'disk-usage-summary-panel-container',
+    'risk-assessment-overview-card__title',
+    'desk' + '_live_' + 'abcdefghijklmnopqrstuvwxyz',
   ])('leaves ordinary identifiers alone: %s', (text) => {
     expect(redact(text, [])).toEqual({ text, redacted: false });
   });
@@ -37,6 +41,14 @@ describe('redact', () => {
   it('applies configured patterns, with or without the g flag', () => {
     expect(redact('ticket DEMO-1234 and DEMO-5678', [/DEMO-\d{4}/]).text).toBe('ticket «redacted» and «redacted»');
     expect(redact('ticket DEMO-1234 and DEMO-5678', [/demo-\d{4}/gi]).text).toBe('ticket «redacted» and «redacted»');
+  });
+
+  it('ignores zero-length matches of configured patterns', () => {
+    expect(redact('abc', [/x*/])).toEqual({ text: 'abc', redacted: false });
+  });
+
+  it('strips the sticky flag from configured patterns', () => {
+    expect(redact('ticket DEMO-1234 and DEMO-5678', [/DEMO-\d{4}/y]).text).toBe('ticket «redacted» and «redacted»');
   });
 
   it('redacts long input in linear time', () => {
