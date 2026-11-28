@@ -3,7 +3,7 @@ import type { NgOriginConfig } from 'ng-origin/runtime';
 import { testInjector } from '../testing/injector';
 import { provideNgOrigin } from './provide-ng-origin';
 
-// One `start` for every evaluation of the mocked runtime, also after `vi.resetModules()`.
+// One `start` for every evaluation of the mocked runtime, also after `vi.doMock`.
 const { start } = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock('ng-origin/runtime', () => ({ start }));
 
@@ -16,24 +16,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('ng-origin entry points', () => {
-  it('import has no side effects', async () => {
-    vi.resetModules();
-    const windowListener = vi.spyOn(window, 'addEventListener');
-    const documentListener = vi.spyOn(document, 'addEventListener');
-    const keys = Object.keys(window);
-    const html = document.documentElement.outerHTML;
-
-    await import('ng-origin');
-    await import('ng-origin/ngx-translate');
-
-    expect(windowListener).not.toHaveBeenCalled();
-    expect(documentListener).not.toHaveBeenCalled();
-    expect(Object.keys(window)).toEqual(keys);
-    expect(document.documentElement.outerHTML).toBe(html);
-  });
-});
-
+// The import-only test is in entry-points.spec.ts, which imports no ng-origin module statically.
 describe('provideNgOrigin', () => {
   it('starts when the switch is absent', async () => {
     const injector = testInjector([provideNgOrigin(cfg)]);
@@ -75,6 +58,23 @@ describe('provideNgOrigin', () => {
 
     expect(start).not.toHaveBeenCalled();
     expect(getItem).not.toHaveBeenCalled();
+  });
+
+  it('does nothing during a server render', async () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
+    const error = vi.spyOn(console, 'error');
+    // jsdom cannot drop `window`; a missing `document` stands for the server.
+    vi.stubGlobal('document', undefined);
+    try {
+      testInjector([provideNgOrigin(cfg)]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    await vi.dynamicImportSettled();
+
+    expect(start).not.toHaveBeenCalled();
+    expect(getItem).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('does not start when the injector is destroyed before the runtime loads', async () => {
