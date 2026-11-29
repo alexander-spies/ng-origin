@@ -1,10 +1,15 @@
-import { DestroyRef, type EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { DestroyRef, type EnvironmentInjector, inject, NgZone, runInInjectionContext } from '@angular/core';
 import { Router, ROUTES } from '@angular/router';
+import { copyText } from './clipboard';
 import { validateConfig } from './config';
-import { buildDescription, type DescribeDeps } from './describe';
+import { buildDescription, type DescribeDeps, type Description, hoverLabel } from './describe';
 import { createNgFacade, type NgFacade } from './ng-facade';
+import { createOverlay } from './overlay/overlay';
+import { installPicker, type PickMode } from './picker';
 import { readRoute, type RouteInfo } from './route';
 import { toRouteNode } from './router-adapter';
+
+const APPEND_SEPARATOR = '\n---\n';
 
 /** `window.ngOrigin`, for tests and scripts. */
 export interface NgOriginGlobal {
@@ -15,8 +20,9 @@ export interface NgOriginGlobal {
 }
 
 /**
- * Checks the config and defines `window.ngOrigin`. On a bad config it logs one error and does not start. App callbacks
- * run in the injection context of `injector`, the environment injector the provider was registered in.
+ * Checks the config, defines `window.ngOrigin` and installs the picker with its overlay. On a bad config it logs one
+ * error and does not start. App callbacks run in the injection context of `injector`, the environment injector the
+ * provider was registered in. Destroying that injector removes all of it again.
  *
  * @internal
  */
@@ -40,11 +46,9 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
     viewport: () => ({ width: window.innerWidth, height: window.innerHeight }),
   };
   let ng: NgFacade | undefined;
-  const describe = (element: Element): string => {
-    // Angular may publish `window.ng` after start; once found, it is kept.
-    ng ??= createNgFacade(window);
-    return buildDescription(element, { ...deps, ng }).text;
-  };
+  // Angular may publish `window.ng` after start; once found, it is kept.
+  const facade = (): NgFacade | undefined => (ng ??= createNgFacade(window));
+  const describe = (element: Element): Description => buildDescription(element, { ...deps, ng: facade() });
 
   const ngOrigin: NgOriginGlobal = {
     get last() {
@@ -54,19 +58,64 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
       if (!(element instanceof Element)) {
         throw new TypeError('ngOrigin.describe expects an Element');
       }
-      return describe(element);
+      return describe(element).text;
     },
   };
   Object.defineProperty(window, 'ngOrigin', { configurable: true, value: ngOrigin });
 
+  const overlay = createOverlay(document);
+  // Cleared by the teardown: a copy that finishes later must not bring the destroyed overlay back.
+  let running = true;
+  const pick = (element: Element, mode: PickMode): void => {
+    const description = describe(element);
+    // Append as the first action copies the block alone.
+    const previous = mode === 'append' ? state.last : null;
+    const text = previous === null ? description.text : previous + APPEND_SEPARATOR + description.text;
+    // Stored before copying, so that the block is in `ngOrigin.last` even when copying fails.
+    state.last = text;
+    void copyText(text, document).then((ok) => {
+      if (running) {
+        overlay.showToast(toastText(ok, previous !== null, description.declaredInName));
+      }
+    });
+  };
+  const uninstall = installPicker({
+    win: window,
+    modifier: checked.config.modifier,
+    overlay,
+    label: (element) => hoverLabel(element, { ng: facade(), config: checked.config }),
+    pick,
+    runOutside: (fn) => {
+      // Outside the zone, pointer moves trigger no change detection in zone-based apps.
+      const zone = injector.get(NgZone, null);
+      if (zone) {
+        zone.runOutsideAngular(fn);
+      } else {
+        fn();
+      }
+    },
+  });
+
   // Undoes what this start set up once the app's injector is destroyed, so that a later start can run.
   const teardown = (): void => {
+    running = false;
+    uninstall();
+    overlay.destroy();
     const win = window as { ngOrigin?: unknown };
     if (win.ngOrigin === ngOrigin) {
       delete win.ngOrigin;
     }
   };
   injector.get(DestroyRef).onDestroy(teardown);
+}
+
+/** `ng-origin: copied <Declared in>`, `ng-origin: appended <Declared in>`, or the copy failure. */
+function toastText(ok: boolean, appended: boolean, declaredInName: string | undefined): string {
+  if (!ok) {
+    return 'ng-origin: copy failed, see ngOrigin.last';
+  }
+  const done = appended ? 'ng-origin: appended' : 'ng-origin: copied';
+  return declaredInName ? `${done} ${declaredInName}` : done;
 }
 
 /**
