@@ -11,7 +11,10 @@ export type ContextCallback = () => Readonly<Record<string, unknown>>;
 export interface NgOriginConfig {
   /** Modifier key combination for the pick gesture. */
   readonly modifier?: NgOriginModifier;
-  /** Selector prefixes that mark a component as part of the app. */
+  /**
+   * Prefixes of the app's own CSS classes. The longest class that starts with one becomes the class anchor in the Find
+   * line. Must not be empty.
+   */
   readonly appPrefixes?: readonly string[];
   /** Maps a selector prefix to the name of the library package it belongs to. */
   readonly libraries?: Readonly<Record<string, string>>;
@@ -29,7 +32,7 @@ export interface NgOriginConfig {
 export interface ResolvedConfig {
   /** Modifier key combination for the pick gesture. */
   readonly modifier: NgOriginModifier;
-  /** Selector prefixes that mark a component as part of the app. */
+  /** Prefixes of the app's own CSS classes, for the class anchor. */
   readonly appPrefixes: readonly string[];
   /** Maps a selector prefix to the name of the library package it belongs to. */
   readonly libraries: Readonly<Record<string, string>>;
