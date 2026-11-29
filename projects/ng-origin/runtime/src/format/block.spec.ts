@@ -241,6 +241,27 @@ describe('formatBlock', () => {
     expect(line(block, 'Projected into')).toBeUndefined();
   });
 
+  it('skips input and context values that throw when inspected', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    const block = formatBlock(
+      base({
+        inside: [{ name: 'UiX <ui-x>', package: 'ui-kit' }],
+        insideInputs: [
+          ['bad', proxy],
+          ['size', 'small'],
+        ],
+        context: [
+          ['bad', proxy],
+          ['lang', 'de'],
+        ],
+      }),
+      [],
+    );
+    expect(line(block, 'Inside')).toBe('Inside: UiX <ui-x> (ui-kit) · size=small');
+    expect(line(block, 'Context')).toBe('Context: lang=de · viewport=1920×1080');
+  });
+
   it('Find line', () => {
     const find = (data: BlockData['find']) => line(formatBlock(base({ find: data }), []), 'Find');
     expect(find({ keys: ['a.b', 'c.d', 'e.f', 'g.h'], classAnchor: 'demo-x', cypress: 'x', testid: 'y' })).toBe(

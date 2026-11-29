@@ -363,6 +363,24 @@ describe('buildDescription', () => {
     expect(errorLog).toHaveBeenLastCalledWith('ng-origin: textKeys callback failed', expect.any(Error));
   });
 
+  it('still describes an element whose input and context values throw when inspected', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    const fake = setup(`
+      <ui-button data-component="UiButton" data-selectors='[["ui-button"]]'>
+        <span data-pick data-owner="UiButton">Save</span>
+      </ui-button>`);
+    const ng: NgFacade = { ...fake.ng, getInputs: () => ({ bad: proxy, size: 'small' }) };
+
+    const { text } = buildDescription(
+      fake.pick(),
+      deps({ ng, config: config({ context: () => ({ bad: proxy, lang: 'de' }) }) }),
+    );
+
+    expect(line(text, 'Inside')).toBe('Inside: UiButton <ui-button> · size=small');
+    expect(line(text, 'Context')).toBe('Context: lang=de · viewport=1024×768');
+  });
+
   it('accepts context objects without a prototype', () => {
     const { pick } = setup(`<a data-pick>Open</a>`);
     const context = (): Record<string, unknown> => Object.assign(Object.create(null), { lang: 'de', user: undefined });

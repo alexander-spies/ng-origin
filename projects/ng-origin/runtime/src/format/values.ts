@@ -1,15 +1,22 @@
-/** Renders a value for the origin block, or `undefined` when it cannot be written as text. */
+/**
+ * Renders a value for the origin block, or `undefined` when it cannot be written as text. Never throws: a value that
+ * throws when inspected, such as a revoked proxy, counts as one that cannot be written.
+ */
 export function renderValue(value: unknown): string | undefined {
-  switch (typeof value) {
-    case 'string':
-      return value;
-    case 'number':
-    case 'boolean':
-      return String(value);
-    case 'object':
-      return renderObject(value);
-    default:
-      return undefined;
+  try {
+    switch (typeof value) {
+      case 'string':
+        return value;
+      case 'number':
+      case 'boolean':
+        return String(value);
+      case 'object':
+        return renderObject(value);
+      default:
+        return undefined;
+    }
+  } catch {
+    return undefined;
   }
 }
 
@@ -23,11 +30,7 @@ function renderObject(value: object | null): string | undefined {
       return undefined;
     }
   }
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return undefined;
-  }
+  return JSON.stringify(value);
 }
 
 /** Cuts text to `max` code points and appends an ellipsis when something was cut. */

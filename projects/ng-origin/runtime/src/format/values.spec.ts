@@ -21,6 +21,15 @@ describe('values', () => {
     }
   });
 
+  it('skips a value that throws when inspected', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    expect(renderValue(proxy)).toBeUndefined();
+    const list = Proxy.revocable<unknown[]>([], {});
+    list.revoke();
+    expect(renderValue(list.proxy)).toBeUndefined();
+  });
+
   it('truncates to the limit and appends …', () => {
     expect(truncate('abcdef', 4)).toBe('abcd…');
     expect(truncate('abcd', 4)).toBe('abcd');

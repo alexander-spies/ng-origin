@@ -140,9 +140,16 @@ function inputItems(inputs: BlockData['insideInputs'], clean: Clean): string[] {
   return items;
 }
 
-/** True for `[]` and `{}`. Other objects without own keys cannot be rendered anyway. */
+/**
+ * True for `[]` and `{}`. Other objects without own keys cannot be rendered anyway. False when the keys cannot be read:
+ * `renderValue` skips such a value.
+ */
 function isEmptyObject(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && Object.keys(value).length === 0;
+  try {
+    return typeof value === 'object' && value !== null && Object.keys(value).length === 0;
+  } catch {
+    return false;
+  }
 }
 
 function projectionLine(data: BlockData, clean: Clean): string | undefined {
