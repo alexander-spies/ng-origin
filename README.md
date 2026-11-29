@@ -343,9 +343,12 @@ declared in the page component itself.
 `Note: sensitive values redacted`
 
 Every line is scanned for secret-shaped strings, and each match is replaced with `«redacted»`. These are JWTs, `sk-…`
-and `sk_live_…` keys, AWS access key ids (`AKIA…`), GitHub and Slack tokens, hex or base64 blobs of 32 or more
-characters, and the configured `redact` patterns. Ordinary identifiers such as BEM classes, dotted translation keys,
-file paths, route patterns and component names are not redacted.
+and `sk_live_…` keys, AWS access key ids (`AKIA…`), GitHub and Slack tokens, hex runs of 32 or more characters,
+base64-like runs of 32 or more characters that mix upper case, lower case and digits and do not read as identifiers,
+and the configured `redact` patterns. A run of letters and digits reads as an identifier when every capital is followed
+by two lowercase letters or a digit and the run holds at most two numbers, as in `ApplicationStep2DetailsComponent`.
+Ordinary identifiers such as BEM classes, dotted translation keys, file paths, route patterns and component names are
+not redacted. A long name with a digit and consecutive capitals, such as `OAuth2CallbackHandlerPageComponent`, is.
 
 The block ends with the note when anything was redacted, or when the picked element is a password field or has an
 `autocomplete` value for passwords, one-time codes or payment cards.

@@ -29,8 +29,9 @@ export function redact(text: string, extra: readonly RegExp[]): { readonly text:
     replaceAll(pattern);
   }
 
+  // A base64-like run: mixed case and digits, unless it reads as an identifier.
   result = result.replace(/[A-Za-z0-9+_-]{32,}={0,2}/g, (run) => {
-    if (/\d/.test(run) && /[A-Z]/.test(run) && /[a-z]/.test(run)) {
+    if (/\d/.test(run) && /[A-Z]/.test(run) && /[a-z]/.test(run) && !readsAsIdentifier(run)) {
       redacted = true;
       return REDACTED;
     }
@@ -50,4 +51,14 @@ export function redact(text: string, extra: readonly RegExp[]): { readonly text:
   }
 
   return { text: result, redacted };
+}
+
+/**
+ * Whether a run of letters and digits reads as a name such as `ApplicationStep2DetailsComponent` or
+ * `I18nLanguageSwitcherMenuComponent`: every capital starts a word (it is followed by two lowercase letters or a digit),
+ * and there are at most two numbers. Random tokens rarely pass both; the number limit alone cuts the share of random
+ * 32-character tokens that pass from about 1 in 3,600 to about 1 in 200,000.
+ */
+function readsAsIdentifier(run: string): boolean {
+  return /^(?:[a-z0-9]|[A-Z](?=[a-z]{2}|\d))+$/.test(run) && (run.match(/\d+/g) ?? []).length <= 2;
 }

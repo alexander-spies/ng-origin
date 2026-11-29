@@ -356,6 +356,28 @@ describe('formatBlock', () => {
     expect(block).not.toContain('«redacted»');
   });
 
+  it('leaves long names with digits alone', () => {
+    const data = base({
+      element: element({ tag: 'button', attributes: [['data-testid', 'checkoutStep2PaymentMethodSelector']] }),
+      declaredIn: 'ApplicationStep2DetailsComponent (src/app/application-step2-details.ts:9)',
+      find: {
+        keys: ['auth.Oauth2CallbackHandlerPageComponent.title', 'i18n.I18nLanguageSwitcherMenuComponent.label'],
+        testid: 'checkoutStep2PaymentMethodSelector',
+      },
+      chain: [
+        'ApplicationStep2DetailsComponent',
+        'Html5VideoPlayerControlsComponent',
+        'B2bCustomerAccountOverviewComponent',
+      ],
+    });
+    const block = formatBlock(data, []);
+    expect(block).not.toContain('«redacted»');
+    expect(block).not.toContain('Note');
+    expect(line(block, 'Find')).toBe(
+      'Find: auth.Oauth2CallbackHandlerPageComponent.title · i18n.I18nLanguageSwitcherMenuComponent.label · data-testid=checkoutStep2PaymentMethodSelector',
+    );
+  });
+
   it('keeps every value on one line', () => {
     const data = base({
       element: element({ attributes: [['title', 'a\nb']] }),

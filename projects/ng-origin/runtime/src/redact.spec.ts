@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { redact } from './redact';
 
+/** Long camel-case names with a digit: mixed case and digits, like a base64 blob, but each capital starts a word. */
+function identifiersWithDigits(): string[] {
+  return [
+    'ApplicationStep2DetailsComponent',
+    'Oauth2CallbackHandlerPageComponent',
+    'checkoutStep2PaymentMethodSelector',
+    'I18nLanguageSwitcherMenuComponent',
+    'Html5VideoPlayerControlsComponent',
+    'B2bCustomerAccountOverviewComponent',
+  ];
+}
+
 describe('redact', () => {
   it('redacts a JWT inside a query', () => {
     expect(redact('/a?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc123def456', [])).toEqual({
@@ -34,8 +46,29 @@ describe('redact', () => {
     'disk-usage-summary-panel-container',
     'risk-assessment-overview-card__title',
     'desk' + '_live_' + 'abcdefghijklmnopqrstuvwxyz',
+    ...identifiersWithDigits(),
+    ...identifiersWithDigits().map((name) => `checkout.${name}.title`),
   ])('leaves ordinary identifiers alone: %s', (text) => {
     expect(redact(text, [])).toEqual({ text, redacted: false });
+  });
+
+  it('still redacts random base64 blobs', () => {
+    expect(redact('q8Vx2LmN7pRt' + '4KjW9sYh3BdF' + '6gZc1TnA5uEo0XiQ', []).text).toBe('«redacted»');
+    // Every capital is followed by a digit or two lowercase letters, but six numbers do not read as a name.
+    expect(redact('qldp5lnI9B3r' + '1qzyrNfbuAbtb5V7Pxhjjku', []).text).toBe('«redacted»');
+
+    // A fixed-seed generator, so that the same 2000 blobs are checked on every run.
+    let seed = 42;
+    const next = (): number => (seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0) >>> 8;
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const blobs: string[] = [];
+    while (blobs.length < 2000) {
+      const blob = Array.from({ length: 32 + (next() % 33) }, () => alphabet[next() % alphabet.length]).join('');
+      if (/\d/.test(blob) && /[A-Z]/.test(blob) && /[a-z]/.test(blob) && !/^[0-9a-fA-F]+$/.test(blob)) {
+        blobs.push(blob);
+      }
+    }
+    expect(blobs.filter((blob) => redact(blob, []).text !== '«redacted»')).toEqual([]);
   });
 
   it('applies configured patterns, with or without the g flag', () => {
