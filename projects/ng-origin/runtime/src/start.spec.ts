@@ -1,6 +1,6 @@
 import { type EnvironmentInjector, inject, InjectionToken, NgZone, type Provider } from '@angular/core';
 import { Router, ROUTES } from '@angular/router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testInjector } from '../../testing/injector';
 import { type NgOriginGlobal, start } from './start';
 
@@ -127,6 +127,8 @@ describe('start', () => {
   });
 
   it('freezes window.ngOrigin, and last still follows the picks', async () => {
+    // Without a published debug API the pick warns that window.ng is missing.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     stubClipboard(() => Promise.resolve());
     const ngOrigin = started(undefined);
     const el = button();
@@ -252,6 +254,39 @@ describe('start', () => {
     expect(line(ngOrigin.describe(save), 'Declared in')).toBe('Declared in: Widget (src/app/widget.ts:3)');
   });
 
+  it('warns once when window.ng is not available at a pick, not at hover or describe', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    stubClipboard(() => Promise.resolve());
+    testWindow().ng = undefined;
+    const ngOrigin = started(undefined);
+    const el = button();
+
+    ngOrigin.describe(el);
+    el.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, composed: true, altKey: true }));
+    el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Alt', altKey: true }));
+    expect(overlay.showOutline).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalled();
+
+    el.dispatchEvent(pickEvent());
+    el.dispatchEvent(pickEvent());
+    await settled();
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith('ng-origin: window.ng not available; blocks have no component data');
+  });
+
+  it('does not warn about window.ng when it is available', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    stubClipboard(() => Promise.resolve());
+    const save = button();
+    publishWidget(save);
+    started(undefined);
+
+    save.dispatchEvent(pickEvent());
+    await settled();
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('does not start twice', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const first = started(undefined);
@@ -330,6 +365,11 @@ describe('start', () => {
 });
 
 describe('pick', () => {
+  beforeEach(() => {
+    // Most of these picks run without a published debug API and warn that window.ng is missing.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
   it('copies on pick', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     stubClipboard(writeText);

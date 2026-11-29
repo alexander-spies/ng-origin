@@ -376,7 +376,8 @@ Context: ticket=«redacted» · lang=en · viewport=1024×768 (md)
 Note: sensitive values redacted
 ```
 
-Without the Angular debug API only part of the block is available:
+Without the Angular debug API only part of the block is available. The first pick then logs
+`ng-origin: window.ng not available; blocks have no component data` with `console.warn`:
 
 ```
 Page: / · route / → HomePage

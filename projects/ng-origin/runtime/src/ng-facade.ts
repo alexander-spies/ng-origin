@@ -48,7 +48,8 @@ function asObject(value: unknown): object | null {
 
 /**
  * Builds the facade over Angular's dev-mode `window.ng`, or returns undefined when it is not published (production
- * builds, non-Angular pages). No method throws: Angular's debug API throws for nodes it does not manage.
+ * builds, non-Angular pages). No method throws. Angular's debug API throws for objects it cannot find in the app; the
+ * method then returns what it returns for an unmanaged node, and its first failure is logged with `console.warn`.
  */
 export function createNgFacade(win: Window): NgFacade | undefined {
   const candidate = (win as unknown as { ng?: unknown }).ng;
@@ -62,21 +63,29 @@ export function createNgFacade(win: Window): NgFacade | undefined {
     return undefined;
   }
   const ng = candidate as unknown as NgGlobal;
+  // What failed already: each part warns on its first failure only, as a pick calls the same methods many times.
+  const warned = new Set<string>();
+  const warnOnce = (part: string, error: unknown): void => {
+    if (!warned.has(part)) {
+      warned.add(part);
+      console.warn(`ng-origin: ${part} failed; component data may be missing`, error);
+    }
+  };
 
   return {
     getComponent(el) {
       try {
         return asObject(ng.getComponent(el));
-      } catch {
-        // Expected: Angular's debug API throws for nodes it does not manage.
+      } catch (error) {
+        warnOnce('window.ng.getComponent', error);
         return null;
       }
     },
     getOwningComponent(target) {
       try {
         return asObject(ng.getOwningComponent(target));
-      } catch {
-        // Expected: Angular's debug API throws for nodes it does not manage.
+      } catch (error) {
+        warnOnce('window.ng.getOwningComponent', error);
         return null;
       }
     },
@@ -84,8 +93,8 @@ export function createNgFacade(win: Window): NgFacade | undefined {
       try {
         const host = ng.getHostElement(instance);
         return host instanceof Element ? host : null;
-      } catch {
-        // Expected: Angular's debug API throws for objects it does not manage.
+      } catch (error) {
+        warnOnce('window.ng.getHostElement', error);
         return null;
       }
     },
@@ -95,8 +104,8 @@ export function createNgFacade(win: Window): NgFacade | undefined {
       try {
         const metadata = ng.getDirectiveMetadata(instance);
         inputs = isRecord(metadata) ? metadata['inputs'] : undefined;
-      } catch {
-        // Expected: Angular's debug API throws for objects it does not manage.
+      } catch (error) {
+        warnOnce('window.ng.getDirectiveMetadata', error);
         return result;
       }
       if (!isRecord(inputs)) return result;
@@ -107,7 +116,8 @@ export function createNgFacade(win: Window): NgFacade | undefined {
           const value = (instance as Record<string, unknown>)[property];
           result[binding] = isSignal(value) ? value() : value;
         } catch {
-          // Expected: an input getter or signal may throw; that input is skipped.
+          // Expected, so not logged: an input getter or signal may throw, for example a required input that is not set
+          // yet (NG0950). That input is skipped.
         }
       }
       return result;
@@ -132,8 +142,9 @@ export function createNgFacade(win: Window): NgFacade | undefined {
             ...(typeof lineNumber === 'number' && Number.isFinite(lineNumber) ? { lineNumber } : {}),
           },
         };
-      } catch {
-        // Expected: ɵcmp may be a getter that throws on foreign types.
+      } catch (error) {
+        // `ɵcmp` may be a getter that throws, for example a JIT component that cannot be compiled.
+        warnOnce('reading ɵcmp', error);
         return { selectors: undefined };
       }
     },

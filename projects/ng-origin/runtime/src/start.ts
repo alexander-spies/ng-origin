@@ -50,6 +50,7 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
   let ng: NgFacade | undefined;
   // Angular may publish `window.ng` after start; once found, it is kept.
   const facade = (): NgFacade | undefined => (ng ??= createNgFacade(window));
+  let ngMissingWarned = false;
   const describe = (element: Element): Description => buildDescription(element, { ...deps, ng: facade() });
 
   // Frozen, so that scripts cannot replace `describe`; the `last` getter still reads the current state.
@@ -70,6 +71,11 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
   // Cleared by the teardown: a copy that finishes later must not bring the destroyed overlay back.
   let running = true;
   const pick = (element: Element, mode: PickMode): void => {
+    if (facade() === undefined && !ngMissingWarned) {
+      // Hover labels and `ngOrigin.describe` stay quiet: a pick is what the user asked for.
+      ngMissingWarned = true;
+      console.warn('ng-origin: window.ng not available; blocks have no component data');
+    }
     const description = describe(element);
     // Append as the first action copies the block alone.
     const previous = mode === 'append' ? state.last : null;

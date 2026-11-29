@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createNgFacade } from './ng-facade';
 
 function winWith(ng: Record<string, unknown>): Window {
@@ -15,6 +15,10 @@ function fullNg(overrides: Record<string, unknown> = {}): Record<string, unknown
     ...overrides,
   };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('createNgFacade', () => {
   it('returns undefined without window.ng or with a function missing', () => {
@@ -46,10 +50,14 @@ describe('createNgFacade', () => {
     const facade = createNgFacade(
       winWith(fullNg({ getDirectiveMetadata: () => ({ inputs: { bad: 'bad', ok: 'ok' } }) })),
     );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(facade?.getInputs(instance)).toEqual({ ok: 1 });
+    // A required input read before it is set (NG0950) throws too: that is expected and stays quiet.
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('tolerates malformed metadata', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const nullMeta = createNgFacade(winWith(fullNg({ getDirectiveMetadata: () => null })));
     expect(nullMeta?.getInputs({})).toEqual({});
     const badInputs = createNgFacade(winWith(fullNg({ getDirectiveMetadata: () => ({ inputs: 'x' }) })));
@@ -64,6 +72,7 @@ describe('createNgFacade', () => {
       ),
     );
     expect(throwing?.getInputs({})).toEqual({});
+    expect(warn).toHaveBeenCalledOnce();
   });
 
   it('describeType without ɵcmp has undefined selectors', () => {
@@ -100,6 +109,7 @@ describe('createNgFacade', () => {
   });
 
   it('returns null when a window.ng call throws', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const boom = (): never => {
       throw new Error('not managed');
     };
@@ -109,5 +119,56 @@ describe('createNgFacade', () => {
     expect(facade?.getOwningComponent({})).toBeNull();
     expect(facade?.getComponent(document.createElement('div'))).toBeNull();
     expect(facade?.getHostElement({})).toBeNull();
+  });
+
+  it('warns once per method on its first failure', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const errors = new Map<string, Error>();
+    const boom = (name: string) => (): never => {
+      const error = new Error(`${name} failed`);
+      errors.set(name, error);
+      throw error;
+    };
+    const facade = createNgFacade(
+      winWith({
+        getComponent: boom('getComponent'),
+        getOwningComponent: boom('getOwningComponent'),
+        getHostElement: boom('getHostElement'),
+        getDirectiveMetadata: boom('getDirectiveMetadata'),
+      }),
+    );
+    const cmpFailure = new Error('no ɵcmp');
+    const type = Object.defineProperty(class {}, 'ɵcmp', {
+      get() {
+        throw cmpFailure;
+      },
+    });
+
+    for (let i = 0; i < 2; i++) {
+      facade?.getComponent(document.createElement('div'));
+      facade?.getOwningComponent({});
+      facade?.getHostElement({});
+      facade?.getInputs({});
+      facade?.describeType(type);
+    }
+
+    const message = (method: string) => `ng-origin: window.ng.${method} failed; component data may be missing`;
+    expect(warn.mock.calls).toEqual([
+      [message('getComponent'), errors.get('getComponent')],
+      [message('getOwningComponent'), errors.get('getOwningComponent')],
+      [message('getHostElement'), errors.get('getHostElement')],
+      [message('getDirectiveMetadata'), errors.get('getDirectiveMetadata')],
+      ['ng-origin: reading ɵcmp failed; component data may be missing', cmpFailure],
+    ]);
+  });
+
+  it('keeps the warnings of each facade apart', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const boom = (): never => {
+      throw new Error('not managed');
+    };
+    createNgFacade(winWith(fullNg({ getComponent: boom })))?.getComponent(document.createElement('div'));
+    createNgFacade(winWith(fullNg({ getComponent: boom })))?.getComponent(document.createElement('div'));
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 });
