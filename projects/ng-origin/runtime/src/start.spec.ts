@@ -467,6 +467,40 @@ describe('pick', () => {
     expect(ngOrigin.last).toBe(ngOrigin.describe(el));
   });
 
+  it('logs a copy that throws and says that copying failed', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    stubClipboard(() => Promise.reject(new Error('denied')));
+    const ngOrigin = started(undefined);
+    const el = button();
+    // The fallback's temporary text field cannot be added.
+    const failure = new Error('append blocked');
+    vi.spyOn(document.body, 'append').mockImplementation(() => {
+      throw failure;
+    });
+
+    el.dispatchEvent(pickEvent());
+    await settled();
+
+    expect(error).toHaveBeenCalledExactlyOnceWith('ng-origin: copy failed', failure);
+    expect(overlay.showToast).toHaveBeenCalledExactlyOnceWith('ng-origin: copy failed, see ngOrigin.last');
+    expect(ngOrigin.last).toBe(ngOrigin.describe(el));
+  });
+
+  it('logs a toast that cannot be shown', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    stubClipboard(() => Promise.resolve());
+    const failure = new Error('no toast');
+    overlay.showToast.mockImplementationOnce(() => {
+      throw failure;
+    });
+    started(undefined);
+
+    button().dispatchEvent(pickEvent());
+    await settled();
+
+    expect(error).toHaveBeenCalledExactlyOnceWith('ng-origin: could not show the toast', failure);
+  });
+
   it('shows no toast once the injector is destroyed', async () => {
     stubClipboard(() => Promise.resolve());
     const injector = appInjector();

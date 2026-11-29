@@ -70,6 +70,16 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
   const overlay = createOverlay(document);
   // Cleared by the teardown: a copy that finishes later must not bring the destroyed overlay back.
   let running = true;
+  const toast = (text: string): void => {
+    if (!running) {
+      return;
+    }
+    try {
+      overlay.showToast(text);
+    } catch (error) {
+      console.error('ng-origin: could not show the toast', error);
+    }
+  };
   const pick = (element: Element, mode: PickMode): void => {
     if (facade() === undefined && !ngMissingWarned) {
       // Hover labels and `ngOrigin.describe` stay quiet: a pick is what the user asked for.
@@ -82,11 +92,13 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
     const text = previous === null ? description.text : previous + APPEND_SEPARATOR + description.text;
     // Stored before copying, so that the block is in `ngOrigin.last` even when copying fails.
     state.last = text;
-    void copyText(text, document).then((ok) => {
-      if (running) {
-        overlay.showToast(toastText(ok, previous !== null, description.declaredInName));
-      }
-    });
+    void copyText(text, document)
+      .then((ok) => toast(toastText(ok, previous !== null, description.declaredInName)))
+      .catch((error: unknown) => {
+        // `copyText` only rejects when the page refuses the temporary text field.
+        console.error('ng-origin: copy failed', error);
+        toast(toastText(false, false, undefined));
+      });
   };
   const uninstall = installPicker({
     win: window,
