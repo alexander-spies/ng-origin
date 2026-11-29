@@ -14,8 +14,10 @@ function flags(keys: string): Flags {
   };
 }
 
+/** A pointer-generated mouse event: clicks count from 1, a `dblclick` is the second click. */
 function mouse(type: string, init: MouseEventInit = {}): MouseEvent {
-  return new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, button: 0, ...init });
+  const detail = type === 'dblclick' ? 2 : 1;
+  return new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, button: 0, detail, ...init });
 }
 
 function key(type: string, init: KeyboardEventInit): KeyboardEvent {
@@ -162,6 +164,37 @@ describe('installPicker', () => {
 
     expect(seen).toEqual([]);
     expect(rest.map((event) => event.defaultPrevented)).toEqual([true, true, true]);
+  });
+
+  it('lets keyboard and programmatic clicks pass during a pick', () => {
+    setup();
+    el.dispatchEvent(mouse('pointerdown', { altKey: true }));
+    const clicks: MouseEvent[] = [];
+    el.addEventListener('click', (e) => clicks.push(e));
+    const keyboard = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 });
+
+    el.dispatchEvent(keyboard);
+    el.click();
+
+    expect(clicks.map((e) => [e.detail, e.defaultPrevented])).toEqual([
+      [0, false],
+      [0, false],
+    ]);
+    expect(clicks[0]).toBe(keyboard);
+  });
+
+  it('still swallows the pointer clicks of the pick', () => {
+    setup();
+    el.dispatchEvent(mouse('pointerdown', { altKey: true }));
+    const seen = appListeners(el, ['click', 'dblclick']);
+    const click = mouse('click', { detail: 1 });
+    const dblclick = mouse('dblclick', { detail: 2 });
+
+    el.dispatchEvent(click);
+    el.dispatchEvent(dblclick);
+
+    expect(seen).toEqual([]);
+    expect([click.defaultPrevented, dblclick.defaultPrevented]).toEqual([true, true]);
   });
 
   it('ends suppression on the next plain pointerdown', () => {

@@ -50,6 +50,7 @@ export interface PickerDeps {
  * - **Pick.** A primary mouse button `pointerdown` with the gesture held picks the element under the pointer. That
  *   `pointerdown` and the rest of the click (`pointerup`, `mousedown`, `mouseup`, `click`, `auxclick`, `dblclick`)
  *   are cancelled and stopped, also after the modifier is released, until the next `pointerdown` that is no pick.
+ *   Clicks without a click count (keyboard activation, `el.click()`) always pass.
  * - **Hover.** While the gesture is held, the element under the pointer is outlined, at most once per frame. Pressing
  *   the modifier outlines the element under the resting pointer right away. Releasing it, the pointer leaving the
  *   document and a window blur hide the outline; after a blur, only a gesture `keydown` shows it again.
@@ -139,6 +140,13 @@ export function installPicker(deps: PickerDeps): () => void {
     }
   };
 
+  const onClick = (e: MouseEvent): void => {
+    // Keyboard activation and `el.click()` have no click count (`detail` 0): they are no part of the picked click.
+    if (suppressing && e.detail > 0) {
+      cancel(e);
+    }
+  };
+
   const onPointerMove = (e: PointerEvent): void => {
     hovered = targetOf(e);
     if (hovered === null || gesture(e, modifier) === null) {
@@ -196,9 +204,9 @@ export function installPicker(deps: PickerDeps): () => void {
   on('pointerup', onRestOfClick);
   on('mousedown', onRestOfClick);
   on('mouseup', onRestOfClick);
-  on('click', onRestOfClick);
-  on('auxclick', onRestOfClick);
-  on('dblclick', onRestOfClick);
+  on('click', onClick);
+  on('auxclick', onClick);
+  on('dblclick', onClick);
   on('pointermove', onPointerMove);
   on('keydown', onKeyDown);
   on('keyup', onKeyUp);
