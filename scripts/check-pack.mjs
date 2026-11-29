@@ -12,7 +12,11 @@ const files = new Set(JSON.parse(out)[0].files.map((f) => f.path));
 
 const normalize = (p) => p.replace(/^\.\//, '');
 const pkg = JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8'));
-for (const [key, entry] of Object.entries(pkg.exports ?? {})) {
+const exportsMap = typeof pkg.exports === 'object' && pkg.exports !== null ? pkg.exports : {};
+for (const entryPoint of ['.', './runtime', './ngx-translate']) {
+  if (!Object.hasOwn(exportsMap, entryPoint)) problems.push(`exports["${entryPoint}"] is missing from package.json`);
+}
+for (const [key, entry] of Object.entries(exportsMap)) {
   if (typeof entry !== 'object' || entry === null) continue;
   for (const field of ['types', 'default']) {
     if (typeof entry[field] === 'string' && !files.has(normalize(entry[field]))) {
@@ -30,7 +34,8 @@ for (const file of files) {
   let content;
   try {
     content = readFileSync(join(dist, file), 'utf8');
-  } catch {
+  } catch (error) {
+    problems.push(`cannot read packed file ${file}: ${error?.code ?? error}`);
     continue;
   }
   if (FORBIDDEN.test(content)) problems.push(`forbidden term in content: ${file}`);
