@@ -13,7 +13,7 @@ const APPEND_SEPARATOR = '\n---\n';
 
 /** `window.ngOrigin`, for tests and scripts. */
 export interface NgOriginGlobal {
-  /** The last copied block, or null before the first pick. */
+  /** The last copied text (blocks joined by `---` after appends), or null before the first pick. */
   readonly last: string | null;
   /** The block for `element`, without copying it and without changing `last`. Throws a TypeError for non-elements. */
   describe(element: Element): string;
@@ -52,17 +52,18 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
   const facade = (): NgFacade | undefined => (ng ??= createNgFacade(window));
   const describe = (element: Element): Description => buildDescription(element, { ...deps, ng: facade() });
 
-  const ngOrigin: NgOriginGlobal = {
+  // Frozen, so that scripts cannot replace `describe`; the `last` getter still reads the current state.
+  const ngOrigin: NgOriginGlobal = Object.freeze({
     get last() {
       return state.last;
     },
-    describe(element) {
+    describe(element: Element) {
       if (!(element instanceof Element)) {
         throw new TypeError('ngOrigin.describe expects an Element');
       }
       return describe(element).text;
     },
-  };
+  });
   Object.defineProperty(window, 'ngOrigin', { configurable: true, value: ngOrigin });
 
   const overlay = createOverlay(document);

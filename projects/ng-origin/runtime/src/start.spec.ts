@@ -126,6 +126,22 @@ describe('start', () => {
     expect(ngOrigin.last).toBeNull();
   });
 
+  it('freezes window.ngOrigin, and last still follows the picks', async () => {
+    stubClipboard(() => Promise.resolve());
+    const ngOrigin = started(undefined);
+    const el = button();
+
+    expect(Object.isFrozen(ngOrigin)).toBe(true);
+    expect(() => {
+      (ngOrigin as { describe: unknown }).describe = () => '';
+    }).toThrow(TypeError);
+
+    el.dispatchEvent(pickEvent());
+    await settled();
+
+    expect(ngOrigin.last).toBe(ngOrigin.describe(el));
+  });
+
   it('throws a TypeError when describe gets no element', () => {
     const ngOrigin = started(undefined);
 
