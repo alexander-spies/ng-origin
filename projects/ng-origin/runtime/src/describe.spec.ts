@@ -342,17 +342,47 @@ describe('buildDescription', () => {
     });
     expect(line(unprintable, 'Context')).toBe('Context: (failed: unknown error) · viewport=1024×768');
 
-    const promise = describeWith({ context: () => Promise.resolve({}) as never });
-    expect(line(promise, 'Context')).toBe('Context: (failed: context must return a plain object) · viewport=1024×768');
+    const noMessage = describeWith({
+      context: () => {
+        throw new TypeError();
+      },
+    });
+    expect(line(noMessage, 'Context')).toBe('Context: (failed: TypeError) · viewport=1024×768');
 
-    const list = describeWith({ context: () => ['a'] as never });
-    expect(line(list, 'Context')).toBe('Context: (failed: context must return a plain object) · viewport=1024×768');
+    const contextGot = (value: unknown): string | undefined =>
+      line(describeWith({ context: () => value as never }), 'Context');
+    expect(contextGot(Promise.resolve({}))).toBe(
+      'Context: (failed: context must return a plain object, got Promise) · viewport=1024×768',
+    );
+    expect(contextGot(['a'])).toBe(
+      'Context: (failed: context must return a plain object, got Array) · viewport=1024×768',
+    );
+    expect(contextGot(new Map())).toBe(
+      'Context: (failed: context must return a plain object, got Map) · viewport=1024×768',
+    );
+    expect(contextGot(null)).toBe(
+      'Context: (failed: context must return a plain object, got null) · viewport=1024×768',
+    );
+    expect(contextGot(undefined)).toBe(
+      'Context: (failed: context must return a plain object, got undefined) · viewport=1024×768',
+    );
+    class Session {}
+    expect(contextGot(new Session())).toBe(
+      'Context: (failed: context must return a plain object, got Session) · viewport=1024×768',
+    );
 
-    const notAnArray = describeWith({ textKeys: () => 'a' as never });
-    expect(line(notAnArray, 'Find')).toBe('Find: (failed: textKeys must return an array of strings) · .demo-link');
-
-    const notStrings = describeWith({ textKeys: () => ['a', 1] as never });
-    expect(line(notStrings, 'Find')).toBe('Find: (failed: textKeys must return an array of strings) · .demo-link');
+    const keysGot = (value: unknown): string | undefined =>
+      line(describeWith({ textKeys: () => value as never }), 'Find');
+    expect(keysGot('a')).toBe('Find: (failed: textKeys must return an array of strings, got string) · .demo-link');
+    expect(keysGot(Promise.resolve(['a']))).toBe(
+      'Find: (failed: textKeys must return an array of strings, got Promise) · .demo-link',
+    );
+    expect(keysGot(['a', 1])).toBe(
+      'Find: (failed: textKeys must return an array of strings, got Array containing number) · .demo-link',
+    );
+    expect(keysGot(['a', null])).toBe(
+      'Find: (failed: textKeys must return an array of strings, got Array containing null) · .demo-link',
+    );
 
     const missing = describeWith({
       textKeys: () => {

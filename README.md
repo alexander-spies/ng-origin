@@ -327,7 +327,8 @@ declared in the page component itself.
 
 - The pairs come from the configured `context` callback, in their order. Values are written as in `Inside`, and pairs
   that cannot be written, including `undefined` values, are skipped. The callback must return a plain object. Any other
-  return value counts as a failure.
+  return value counts as a failure, for example `(failed: context must return a plain object, got Promise)` from an
+  async callback.
 - Tip: for state typed by an interface or held in a class instance, spread it into an object literal:
   `context: () => ({ ...inject(Session).snapshot })`.
 - The line always ends with the viewport size. The breakpoint name is added when breakpoints are configured and one is

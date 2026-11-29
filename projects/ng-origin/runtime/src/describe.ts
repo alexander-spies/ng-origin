@@ -192,10 +192,15 @@ function textKeys(el: Element, text: string | undefined, deps: DescribeDeps): Ca
   }
   return guard('textKeys', () => {
     const keys: unknown = deps.inContext(() => resolve(text, el));
-    if (!Array.isArray(keys) || !keys.every((key): key is string => typeof key === 'string')) {
-      throw new Error('textKeys must return an array of strings');
+    if (!Array.isArray(keys)) {
+      throw new Error(`textKeys must return an array of strings, got ${describeKind(keys)}`);
     }
-    return keys.slice(0, MAX_KEYS);
+    // `findIndex` also visits the holes of a sparse array, which `every` would skip.
+    const other = keys.findIndex((key) => typeof key !== 'string');
+    if (other >= 0) {
+      throw new Error(`textKeys must return an array of strings, got Array containing ${describeKind(keys[other])}`);
+    }
+    return (keys as string[]).slice(0, MAX_KEYS);
   });
 }
 
@@ -207,7 +212,7 @@ function contextPairs(deps: DescribeDeps): CallbackResult<readonly (readonly [st
   return guard('context', () => {
     const value: unknown = deps.inContext(() => context());
     if (!isPlainObject(value)) {
-      throw new Error('context must return a plain object');
+      throw new Error(`context must return a plain object, got ${describeKind(value)}`);
     }
     return Object.entries(value);
   });
@@ -223,11 +228,37 @@ function guard<T>(name: 'context' | 'textKeys', run: () => T): CallbackResult<T>
   }
 }
 
-/** The message of a thrown value, for a `(failed: …)` item. Never throws. */
+/** The message of a thrown value, for a `(failed: …)` item; the error's name when it has no message. Never throws. */
 export function messageOf(error: unknown): string {
   try {
-    return error instanceof Error ? String(error.message) : String(error);
+    if (!(error instanceof Error)) {
+      return String(error);
+    }
+    return String(error.message) || String(error.name) || 'unknown error';
   } catch {
     return 'unknown error';
+  }
+}
+
+/**
+ * What a callback returned, for its error message: `null`, a `typeof` name such as `string` or `undefined`, `Array`,
+ * or the class name of an object such as `Map`, `Promise` or an app class. Never throws.
+ */
+function describeKind(value: unknown): string {
+  if (value === null) {
+    return 'null';
+  }
+  if (typeof value !== 'object') {
+    return typeof value;
+  }
+  try {
+    if (Array.isArray(value)) {
+      return 'Array';
+    }
+    const proto = Object.getPrototypeOf(value) as { readonly constructor?: { readonly name?: unknown } } | null;
+    const name = proto?.constructor?.name;
+    return typeof name === 'string' && name !== '' ? name : 'object';
+  } catch {
+    return 'object';
   }
 }
