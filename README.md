@@ -141,6 +141,8 @@ const block = await page.evaluate(() =>
 
 - Peer dependencies: `@angular/core` and `@angular/router` `^20.0.0 || ^21.0.0 || ^22.0.0`. In an app without a router
   the block leaves out the route data.
+- Tested with Angular 20.3, Angular Material 20.2, ngx-translate 17 and Chromium. Angular 21 and 22 are allowed by the
+  peer range but not tested yet.
 - Optional peer dependency: `@ngx-translate/core` `>=17.0.0`, needed only for the `ng-origin/ngx-translate` entry point
   (`ngxTranslateTextKeys`, see [Translation keys](#translation-keys-ngx-translate)).
 - The only runtime dependency is `tslib`.
@@ -156,7 +158,7 @@ ready-made resolver for [ngx-translate](https://github.com/ngx-translate/core). 
 an optional peer dependency that no other entry point requires. Both ngx-translate 17 and 18 are supported.
 
 ```ts
-import { isDevMode } from '@angular/core';
+import { ApplicationConfig, isDevMode } from '@angular/core';
 import { provideNgOrigin } from 'ng-origin';
 import { ngxTranslateTextKeys } from 'ng-origin/ngx-translate';
 
