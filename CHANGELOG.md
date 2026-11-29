@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kill switch: `localStorage.setItem('ng-origin', 'off')` switches the tool off in one browser.
 - `window.ngOrigin` with `last` and `describe(element)` for tests and scripts, and its type `NgOriginGlobal`.
 - `provideNgOrigin` with configuration (`modifier`, `appPrefixes`, `libraries`, `breakpoints`, `textKeys`, `context`,
-  `redact`). It runs in dev mode only. Production builds contain nothing but an empty provider function.
+  `redact`). It runs in dev mode only. Production builds drop the runtime and all of its strings; an empty provider
+  function (and, with `ng-origin/ngx-translate`, an empty resolver function) stays, because `isDevMode()` is a runtime
+  call.
 - The `ng-origin/ngx-translate` entry point with `ngxTranslateTextKeys` to list the translation keys behind an
   element's text.

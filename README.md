@@ -40,8 +40,9 @@ export class AppModule {}
 Then Alt+Click an element in the running app (other keys: [Keys](#keys)). The origin block is copied to the clipboard and a short toast confirms
 it.
 
-- The tool runs in dev mode only. Production builds drop the runtime and all of its strings. Keep the `isDevMode()`
-  guard anyway, so that the small provider shell disappears from the bundle too.
+- The tool runs in dev mode only. Production builds drop the runtime and all of its strings. An empty provider
+  function stays in the bundle, and with `ng-origin/ngx-translate` an empty resolver function, because `isDevMode()` is
+  a runtime call. Keep the `isDevMode()` guard anyway: it keeps the provider from being registered at all.
 - The runtime loads lazily, as a separate chunk, after the app has bootstrapped.
 - Server renders skip it. There is no page to pick from.
 - To switch it off in one browser, run `localStorage.setItem('ng-origin', 'off')` and reload, see
