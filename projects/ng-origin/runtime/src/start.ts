@@ -24,6 +24,8 @@ export interface NgOriginGlobal {
  * error and does not start. App callbacks run in the injection context of `injector`, the environment injector the
  * provider was registered in. Destroying that injector removes all of it again.
  *
+ * Not public API: `ng-origin/runtime` exports it as `ɵstart`, for `provideNgOrigin` only.
+ *
  * @internal
  */
 export function start(config: unknown, injector: EnvironmentInjector): void {

@@ -43,7 +43,7 @@ export function provideNgOrigin(config?: NgOriginConfig): EnvironmentProviders {
       import('ng-origin/runtime')
         .then((runtime) => {
           if (!destroyed) {
-            runtime.start(config, injector);
+            runtime.ɵstart(config, injector);
           }
         })
         .catch((error: unknown) => {

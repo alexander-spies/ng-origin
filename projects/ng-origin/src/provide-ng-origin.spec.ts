@@ -3,9 +3,9 @@ import type { NgOriginConfig } from 'ng-origin/runtime';
 import { testInjector } from '../testing/injector';
 import { provideNgOrigin } from './provide-ng-origin';
 
-// One `start` for every evaluation of the mocked runtime, also after `vi.doMock`.
+// One `ɵstart` for every evaluation of the mocked runtime, also after `vi.doMock`.
 const { start } = vi.hoisted(() => ({ start: vi.fn() }));
-vi.mock('ng-origin/runtime', () => ({ start }));
+vi.mock('ng-origin/runtime', () => ({ ɵstart: start }));
 
 const cfg: NgOriginConfig = { modifier: 'ctrl-shift' };
 
@@ -106,7 +106,7 @@ describe('provideNgOrigin', () => {
       testInjector([provideNgOrigin(cfg)]);
       await vi.dynamicImportSettled();
     } finally {
-      vi.doMock('ng-origin/runtime', () => ({ start }));
+      vi.doMock('ng-origin/runtime', () => ({ ɵstart: start }));
     }
 
     expect(start).not.toHaveBeenCalled();

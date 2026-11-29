@@ -136,6 +136,7 @@ const block = await page.evaluate(() => window.ngOrigin.describe(document.queryS
 - Optional peer dependency: `@ngx-translate/core` `>=17.0.0`, needed only for the `ng-origin/ngx-translate` entry point
   (`ngxTranslateTextKeys`, see [Translation keys](#translation-keys-ngx-translate)).
 - The only runtime dependency is `tslib`.
+- `ng-origin/runtime` is an internal entry point that the provider loads. Do not import it.
 
 No data leaves the page. The tool makes no network requests, posts no messages to other windows and writes no storage.
 A block leaves the page only through the clipboard and `window.ngOrigin`.
