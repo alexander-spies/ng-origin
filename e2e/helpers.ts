@@ -1,4 +1,33 @@
 import type { Locator, Page } from '@playwright/test';
+import { PNG } from 'pngjs';
+
+import { OUTLINE_COLOR } from '../projects/ng-origin/runtime/src/overlay/colors';
+
+/** The red, green and blue channels of the overlay's outline and toast border colour. */
+export const OUTLINE_RGB = parseRgb(OUTLINE_COLOR);
+
+function parseRgb(color: string): readonly [number, number, number] {
+  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+  if (!match) {
+    throw new Error(`Not an rgb() colour: ${color}`);
+  }
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+/** Whether any pixel of the PNG is within `tolerance` of `rgb` on each of the three channels. */
+export function hasColor(png: Buffer, rgb: readonly [number, number, number], tolerance = 12): boolean {
+  const { data } = PNG.sync.read(png);
+  for (let i = 0; i < data.length; i += 4) {
+    if (
+      Math.abs(data[i] - rgb[0]) <= tolerance &&
+      Math.abs(data[i + 1] - rgb[1]) <= tolerance &&
+      Math.abs(data[i + 2] - rgb[2]) <= tolerance
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** Opens `url` and waits for `window.ngOrigin`, which the runtime defines after bootstrap. */
 export async function gotoReady(page: Page, url: string): Promise<void> {
