@@ -24,6 +24,12 @@ describe('flattenTranslations', () => {
     ]);
   });
 
+  it('skips cyclic references', () => {
+    const root: Record<string, unknown> = { a: 'Eins' };
+    root['self'] = root;
+    expect(flattenTranslations(root)).toEqual([['a', 'Eins']]);
+  });
+
   it('returns nothing for non-object input', () => {
     expect(flattenTranslations(undefined)).toEqual([]);
     expect(flattenTranslations('text')).toEqual([]);
@@ -82,6 +88,11 @@ describe('matchTextKeys', () => {
   it('lists longer prefix values first', () => {
     const list = entries(['a.short', 'Alle'], ['b.long', 'Alle anzeigen'], ['c.mid', 'Alle anz']);
     expect(matchTextKeys('Alle anzeigen (3)', list)).toEqual(['b.long', 'a.short']);
+  });
+
+  it('ignores values that consist only of placeholders', () => {
+    expect(matchTextKeys('Anything', entries(['a', '{{name}}'], ['b', '{{a}} {{b}}']))).toEqual([]);
+    expect(matchTextKeys('57 neue Bewerbungen', entries(['a', '{{count}} neue Bewerbungen']))).toEqual(['a']);
   });
 
   it('never matches empty values or empty text', () => {

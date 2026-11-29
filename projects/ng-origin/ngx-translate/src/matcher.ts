@@ -24,10 +24,12 @@ function escapeRegExp(text: string): string {
  */
 export function flattenTranslations(translations: unknown): FlatTranslations {
   const result: [string, string][] = [];
+  const active = new WeakSet<object>();
   const walk = (node: unknown, prefix: string): void => {
-    if (!isPlainObject(node)) {
+    if (!isPlainObject(node) || active.has(node)) {
       return;
     }
+    active.add(node);
     for (const name of Object.keys(node)) {
       const key = prefix ? `${prefix}.${name}` : name;
       const value = node[name];
@@ -37,6 +39,7 @@ export function flattenTranslations(translations: unknown): FlatTranslations {
         walk(value, key);
       }
     }
+    active.delete(node);
   };
   walk(translations, '');
   return result;
@@ -63,7 +66,7 @@ export function matchTextKeys(text: string, entries: FlatTranslations): string[]
 
   for (const [key, rawValue] of entries) {
     const value = collapse(rawValue);
-    if (!value) {
+    if (!value || !value.replace(placeholder, '').trim()) {
       continue;
     }
     if (value === needle) {
