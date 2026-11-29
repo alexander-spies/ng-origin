@@ -95,7 +95,7 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
     void copyText(text, document)
       .then((ok) => toast(toastText(ok, previous !== null, description.declaredInName)))
       .catch((error: unknown) => {
-        // `copyText` only rejects when the page refuses the temporary text field.
+        // `copyText` resolves to false instead of rejecting; this only keeps an unexpected error from going unhandled.
         console.error('ng-origin: copy failed', error);
         toast(toastText(false, false, undefined));
       });

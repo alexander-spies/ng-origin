@@ -5,6 +5,10 @@ function setClipboard(value: unknown): void {
   Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
 }
 
+function raise(error: Error): never {
+  throw error;
+}
+
 describe('copyText', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
@@ -88,6 +92,43 @@ describe('copyText', () => {
     expect(await copyText('x', document)).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toBe('ng-origin: copy failed');
+    expect(document.querySelector('textarea')).toBeNull();
+  });
+
+  it.each([
+    [
+      'the temporary text field cannot be added',
+      (failure: Error) => vi.spyOn(document.body, 'append').mockImplementation(() => raise(failure)),
+    ],
+    [
+      'the selection cannot be read',
+      (failure: Error) => vi.spyOn(window, 'getSelection').mockImplementation(() => raise(failure)),
+    ],
+  ])('resolves to false instead of throwing when %s', async (_name, arrange) => {
+    setClipboard(undefined);
+    document.execCommand = vi.fn(() => true);
+    const failure = new Error('refused');
+    arrange(failure);
+
+    expect(await copyText('x', document)).toBe(false);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('ng-origin: copy failed', {
+      clipboardError: new Error('Clipboard API unavailable'),
+      fallbackError: failure,
+    });
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
+
+  it('keeps a successful copy when focus cannot be restored', async () => {
+    setClipboard(undefined);
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+    const failure = new Error('focus refused');
+    vi.spyOn(input, 'focus').mockImplementation(() => raise(failure));
+    document.execCommand = vi.fn(() => true);
+
+    expect(await copyText('x', document)).toBe(true);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('ng-origin: could not restore focus and selection', failure);
     expect(document.querySelector('textarea')).toBeNull();
   });
 

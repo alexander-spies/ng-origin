@@ -482,9 +482,11 @@ describe('pick', () => {
     expect(ngOrigin.last).toBe(ngOrigin.describe(el));
   });
 
-  it('logs a copy that throws and says that copying failed', async () => {
+  it('says that copying failed when the fallback throws', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    stubClipboard(() => Promise.reject(new Error('denied')));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const denied = new Error('denied');
+    stubClipboard(() => Promise.reject(denied));
     const ngOrigin = started(undefined);
     const el = button();
     // The fallback's temporary text field cannot be added.
@@ -496,7 +498,8 @@ describe('pick', () => {
     el.dispatchEvent(pickEvent());
     await settled();
 
-    expect(error).toHaveBeenCalledExactlyOnceWith('ng-origin: copy failed', failure);
+    expect(warn).toHaveBeenLastCalledWith('ng-origin: copy failed', { clipboardError: denied, fallbackError: failure });
+    expect(error).not.toHaveBeenCalled();
     expect(overlay.showToast).toHaveBeenCalledExactlyOnceWith('ng-origin: copy failed, see ngOrigin.last');
     expect(ngOrigin.last).toBe(ngOrigin.describe(el));
   });
