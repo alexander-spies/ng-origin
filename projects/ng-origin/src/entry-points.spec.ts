@@ -16,6 +16,7 @@ describe('ng-origin entry points', () => {
     const html = document.documentElement.outerHTML;
 
     await import('ng-origin');
+    await import('ng-origin/runtime');
     await import('ng-origin/ngx-translate');
 
     expect(windowListener).not.toHaveBeenCalled();
