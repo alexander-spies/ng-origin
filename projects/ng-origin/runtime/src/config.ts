@@ -29,10 +29,13 @@ export interface NgOriginConfig {
   readonly modifier?: NgOriginModifier | undefined;
   /**
    * Prefixes of the app's own CSS classes. The longest class that starts with one becomes the class anchor in the Find
-   * line. Must not be empty.
+   * line. Each prefix must be non-empty.
    */
   readonly appPrefixes?: readonly string[] | undefined;
-  /** Maps a selector prefix to the name of the library package it belongs to. */
+  /**
+   * Maps a selector prefix to the name of the library package it belongs to. Prefixes and package names must be
+   * non-empty.
+   */
   readonly libraries?: Readonly<Record<string, string>> | undefined;
   /** Named breakpoints, mapping a name to its minimum width in pixels. */
   readonly breakpoints?: Readonly<Record<string, number>> | undefined;
