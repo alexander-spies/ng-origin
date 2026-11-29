@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [],
+    "paths": {
+      "ng-origin": ["./src/public-api.ts"],
+      "ng-origin/runtime": ["./runtime/src/index.ts"],
+      "ng-origin/ngx-translate": ["./ngx-translate/src/index.ts"]
+    }
+  },
+  "include": ["**/*.ts"]
+}
