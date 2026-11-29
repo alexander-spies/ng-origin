@@ -117,14 +117,22 @@ export function start(config: unknown, injector: EnvironmentInjector): void {
     },
   });
 
-  // Undoes what this start set up once the app's injector is destroyed, so that a later start can run.
-  const teardown = (): void => {
-    running = false;
-    uninstall();
-    overlay.destroy();
+  // Undoes what this start set up once the app's injector is destroyed, so that a later start can run. A failing step
+  // is logged and the others still run: an error thrown here would also stop the injector's other destroy hooks.
+  const removeGlobal = (): void => {
     const win = window as { ngOrigin?: unknown };
     if (win.ngOrigin === ngOrigin) {
       delete win.ngOrigin;
+    }
+  };
+  const teardown = (): void => {
+    running = false;
+    for (const step of [uninstall, () => overlay.destroy(), removeGlobal]) {
+      try {
+        step();
+      } catch (error) {
+        console.error('ng-origin: teardown failed', error);
+      }
     }
   };
   injector.get(DestroyRef).onDestroy(teardown);

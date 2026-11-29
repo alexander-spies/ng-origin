@@ -349,6 +349,21 @@ describe('start', () => {
     expect(testWindow().ngOrigin).toBe(first);
   });
 
+  it('logs a failing teardown step and still runs the others', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failure = new Error('destroy failed');
+    overlay.destroy.mockImplementationOnce(() => {
+      throw failure;
+    });
+    const injector = appInjector();
+    start(undefined, injector);
+
+    expect(() => injector.destroy()).not.toThrow();
+
+    expect(error).toHaveBeenCalledExactlyOnceWith('ng-origin: teardown failed', failure);
+    expect(testWindow().ngOrigin).toBeUndefined();
+  });
+
   it('removes the picker and the overlay when the injector is destroyed', () => {
     const writeText = vi.fn(() => Promise.resolve());
     stubClipboard(writeText);
