@@ -402,6 +402,10 @@ Context: viewport=1024×768
 - Picking works with a mouse. There is no touch or pen picking.
 - Elements inside closed shadow roots cannot be reached. Open shadow roots are crossed.
 - `window.ng` and `ɵcmp` are Angular dev-mode internals. They can change between Angular major versions.
+- A template that another app component renders, for example through `ngTemplateOutlet` or a template portal, is
+  reported by Angular's debug API as part of the rendering component. `Declared in` then names the rendering
+  component, and `Find` takes class and test-id anchors from ancestors in its view. The `Chain` line still lists the
+  component that declares the template.
 - Numeric limits: text 80, `href` 80, query 80, input values 60, at most 6 inputs, at most 3 translation keys, 2
   `Inside` levels, a chain over 6 shown as 3 + `…` + 3.
 
