@@ -109,8 +109,12 @@ function optionReaders(): OptionReaders {
       (value) => arrayOf(value, (item): item is string => typeof item === 'string' && item !== ''),
     ],
     libraries: [
-      'an object of package names',
-      (value) => recordOf(value, (item): item is string => typeof item === 'string'),
+      'an object of non-empty package names by non-empty prefix',
+      (value) => {
+        const libraries = recordOf(value, (item): item is string => typeof item === 'string' && item !== '');
+        // An empty prefix would never match, and an empty package name would be written as `()`.
+        return libraries === undefined || Object.hasOwn(libraries, '') ? undefined : libraries;
+      },
     ],
     breakpoints: [
       'an object of widths >= 0',

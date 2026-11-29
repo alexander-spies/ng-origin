@@ -45,6 +45,14 @@ describe('validateConfig', () => {
     });
   });
 
+  it('rejects an empty library prefix or package name', () => {
+    const message =
+      'ng-origin: invalid config option "libraries": expected an object of non-empty package names by non-empty prefix';
+
+    expect(validateConfig({ libraries: { '': 'ui-kit' } })).toEqual({ ok: false, option: 'libraries', message });
+    expect(validateConfig({ libraries: { 'ui-': '' } })).toEqual({ ok: false, option: 'libraries', message });
+  });
+
   it('rejects an unknown option and names it', () => {
     expect(validateConfig({ modifer: 'alt' })).toEqual({
       ok: false,
@@ -58,6 +66,8 @@ describe('validateConfig', () => {
     ['appPrefixes', ['demo-', '']],
     ['libraries', ['ui-']],
     ['libraries', { 'ui-': 1 }],
+    ['libraries', { 'ui-': '' }],
+    ['libraries', { '': 'ui-kit' }],
     ['breakpoints', { md: '768' }],
     ['breakpoints', { md: -1 }],
     ['breakpoints', { md: Number.POSITIVE_INFINITY }],
