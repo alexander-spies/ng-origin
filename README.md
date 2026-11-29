@@ -37,14 +37,15 @@ import { provideNgOrigin } from 'ng-origin';
 export class AppModule {}
 ```
 
-Then Alt+Click an element in the running app. The origin block is copied to the clipboard and a short toast confirms
+Then Alt+Click an element in the running app (other keys: [Keys](#keys)). The origin block is copied to the clipboard and a short toast confirms
 it.
 
 - The tool runs in dev mode only. Production builds drop the runtime and all of its strings. Keep the `isDevMode()`
   guard anyway, so that the small provider shell disappears from the bundle too.
 - The runtime loads lazily, as a separate chunk, after the app has bootstrapped.
 - Server renders skip it. There is no page to pick from.
-- To switch it off in one browser, run `localStorage.setItem('ng-origin', 'off')` and reload.
+- To switch it off in one browser, run `localStorage.setItem('ng-origin', 'off')` and reload, see
+  [Kill switch](#kill-switch).
 
 ## Configuration
 
@@ -66,6 +67,67 @@ it.
 - A config with the wrong shape logs one `console.error` that names the option, for example
   `ng-origin: invalid config option "modifier": expected "alt" or "ctrl-shift"`. The tool does not start and the app
   keeps running. Unknown options are rejected the same way.
+
+## Keys
+
+The `modifier` option sets the keys. The default is `'alt'`.
+
+| Modifier       | Pick             | Append               |
+| -------------- | ---------------- | -------------------- |
+| `'alt'`        | Alt+Click        | Alt+Shift+Click      |
+| `'ctrl-shift'` | Ctrl+Shift+Click | Ctrl+Shift+Alt+Click |
+
+On macOS, Alt is the Option key.
+
+- While the modifier is held, the element under the pointer is outlined with a label `<name> in <Declared in>`.
+  Releasing the modifier, leaving the window or leaving the page hides it.
+- On macOS, Ctrl+Click is a secondary click that opens the context menu. Use `'ctrl-shift'` on Windows and Linux.
+- Some Linux window managers grab Alt+Click to move windows. Use `'ctrl-shift'` there.
+- A pick never reaches the app: no click handler runs, there is no navigation or download, and focus and the text
+  selection stay as they were. Keyboard activation and programmatic `click()` calls are never affected. Disabled
+  elements can be picked.
+
+### Append
+
+The append gesture adds a block to the last one instead of replacing it. The blocks are joined by a line `---`. The
+first append after a reload behaves like a pick. Nothing persists across reloads.
+
+### Toast and clipboard
+
+A toast shows for 2 seconds:
+
+- `ng-origin: copied <Name>` after a pick, where `<Name>` is the `Declared in` component.
+- `ng-origin: appended <Name>` after an append.
+- `ng-origin: copy failed, see ngOrigin.last` when the clipboard could not be written.
+
+The block is written with the async Clipboard API, with a fallback for pages where it is unavailable. If both fail, the
+block is still in `window.ngOrigin.last`.
+
+## Kill switch
+
+To switch the tool off in one browser, run this in the console and reload:
+
+```js
+localStorage.setItem('ng-origin', 'off');
+```
+
+`localStorage.removeItem('ng-origin')` and a reload switch it on again. While it is off, nothing starts: no listeners
+and no `window.ngOrigin`.
+
+## Programmatic access
+
+`window.ngOrigin` is meant for tests and scripts:
+
+- `ngOrigin.last` is the last copied text, including appended blocks, or `null` before the first pick.
+- `ngOrigin.describe(element)` returns the block for an element. It does not copy and does not change `last`. It
+  throws a `TypeError` for anything that is not an element.
+
+The runtime loads after the app has bootstrapped, so wait for `'ngOrigin' in window` first. With Playwright:
+
+```ts
+await page.waitForFunction(() => 'ngOrigin' in window);
+const block = await page.evaluate(() => window.ngOrigin.describe(document.querySelector('#save')!));
+```
 
 ## Supported versions
 
