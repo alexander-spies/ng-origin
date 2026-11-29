@@ -16,6 +16,11 @@ interface KeydownWindow {
   keydowns?: KeydownRecord[];
 }
 
+interface ProbeWindow {
+  /** `<window|document>:<event type>` for every probed event the app saw. */
+  seen?: string[];
+}
+
 const SENTINEL = 'sentinel';
 
 async function lastBlock(page: Page): Promise<string | null | undefined> {
@@ -53,6 +58,36 @@ test('Alt+Click does not run the click handler', async ({ page }) => {
 
   await page.getByTestId('counter-button').click();
   await expect(page.getByTestId('counter-value')).toHaveText('1');
+});
+
+test('the app sees no pointer, mouse or click event of a pick', async ({ page }) => {
+  await openHome(page);
+  // Registered after the runtime started, so on `window` they run after the picker's own capture listeners.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as ProbeWindow).seen = seen;
+    const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'auxclick'];
+    for (const [name, target] of [
+      ['window', window],
+      ['document', document],
+    ] as const) {
+      for (const type of types) {
+        target.addEventListener(type, () => seen.push(`${name}:${type}`), { capture: true });
+      }
+    }
+  });
+  const seen = (): Promise<string[]> => page.evaluate(() => [...((window as unknown as ProbeWindow).seen ?? [])]);
+
+  await pick(page, page.getByTestId('counter-button'));
+  await expect.poll(() => readClipboard(page)).toContain('Element: <button> "Count"');
+
+  expect(await seen()).toEqual([]);
+
+  // The probe works: a plain click reaches both listeners.
+  await page.getByTestId('counter-button').click();
+  expect(await seen()).toEqual(
+    expect.arrayContaining(['window:pointerdown', 'window:click', 'document:pointerdown', 'document:click']),
+  );
 });
 
 test('disabled button is picked', async ({ page }) => {
@@ -98,7 +133,10 @@ test('toast', async ({ page }) => {
 
   await expect(toast).toBeVisible();
   await expect(toast).toHaveText('ng-origin: copied HomePage');
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1000);
+  expect(await toast.isVisible()).toBe(true);
+  // 2500 ms after it showed.
+  await page.waitForTimeout(1500);
   expect(await toast.isVisible()).toBe(false);
 });
 
