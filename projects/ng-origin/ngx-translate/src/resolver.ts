@@ -17,6 +17,9 @@ function hasGetTranslations(service: unknown): service is TranslationsReader {
  * Resolves the translation keys of the current language for an element's text. Works with
  * ngx-translate 17 (reads `TranslateStore`) and 18 (reads `TranslateService.getTranslations`).
  * It never triggers loading: only translations that are already in memory are used.
+ *
+ * The returned function calls `inject()`, so it needs an injection context. Pass it as the `textKeys` option, which
+ * ng-origin calls in one.
  */
 export function ngxTranslateTextKeys(): TextKeysResolver {
   // The resolver stays inside this block: optimized builds drop it, and with it the matcher it calls. An early return

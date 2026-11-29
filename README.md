@@ -321,6 +321,8 @@ declared in the page component itself.
 - The pairs come from the configured `context` callback, in their order. Values are written as in `Inside`, and pairs
   that cannot be written, including `undefined` values, are skipped. The callback must return a plain object. Any other
   return value counts as a failure.
+- Tip: for state typed by an interface or held in a class instance, spread it into an object literal:
+  `context: () => ({ ...inject(Session).snapshot })`.
 - The line always ends with the viewport size. The breakpoint name is added when breakpoints are configured and one is
   active: the one with the largest minimum width not above the viewport width.
 - If the callback throws or returns something else, the pairs are replaced by `(failed: <message>)`, the viewport

@@ -1,10 +1,22 @@
 /** Modifier key combination that, held during a click, picks an element. */
 export type NgOriginModifier = 'alt' | 'ctrl-shift';
 
-/** Maps a visible text to the translation keys that produced it. */
+/**
+ * Maps a visible text to the translation keys that produced it.
+ *
+ * Called when an element is picked, inside the injection context of the environment injector that `provideNgOrigin`
+ * was registered in, so `inject()` works. `text` is the element's visible text with whitespace collapsed. It is not
+ * called for form fields or for elements without text. Only the first 3 keys are used.
+ */
 export type TextKeysResolver = (text: string, element: Element) => readonly string[];
 
-/** Returns extra app context (for example route or user role) to include in the block. */
+/**
+ * Returns extra app context (for example route or user role) to include in the block.
+ *
+ * Called when an element is picked, inside the injection context of the environment injector that `provideNgOrigin`
+ * was registered in, so `inject()` works. It must return a plain object, such as an object literal: spread state typed
+ * by an interface or held in a class instance into one. Values that cannot be written as text are skipped.
+ */
 export type ContextCallback = () => Readonly<Record<string, unknown>>;
 
 /** Options accepted by ng-origin. */
@@ -24,7 +36,10 @@ export interface NgOriginConfig {
   readonly textKeys?: TextKeysResolver;
   /** Supplies extra context values for the block. */
   readonly context?: ContextCallback;
-  /** Patterns whose matches are replaced by a redaction marker. */
+  /**
+   * Patterns whose matches are replaced by a redaction marker, on top of the built-in secret patterns. Every match is
+   * replaced, with or without the `g` flag.
+   */
   readonly redact?: readonly RegExp[];
 }
 
