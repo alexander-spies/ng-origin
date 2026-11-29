@@ -344,10 +344,20 @@ describe('formatBlock', () => {
     expect(lastLine(block)).toBe(NOTE);
   });
 
-  it('redacts the whole block once more', () => {
+  it('redacts each finished line once more', () => {
     const block = formatBlock(base({ context: [['role', 'ADMIN']] }), [/role=ADMIN/]);
     expect(line(block, 'Context')).toBe('Context: «redacted» · viewport=1920×1080');
     expect(lastLine(block)).toBe(NOTE);
+  });
+
+  it('keeps the line count when a configured pattern with \\s could reach across a line break', () => {
+    const data = base({ element: element({ attributes: [['title', 'Sign in with Bearer']] }) });
+    const block = formatBlock(data, [/Bearer\s+\S+/]);
+    expect(block.split('\n')).toEqual([
+      'Page: /',
+      'Element: <div> · title=Sign in with Bearer',
+      'Context: viewport=1920×1080',
+    ]);
   });
 
   it('sensitive element adds the note', () => {

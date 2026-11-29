@@ -53,8 +53,8 @@ const CHAIN_LIMIT = 6;
 const CHAIN_EDGE = 3;
 
 /**
- * Turns the facts about a pick into the plain-text origin block. Each value is redacted before it is cut, and the
- * finished block is redacted once more. Any redaction, or a sensitive pick, adds the closing note.
+ * Turns the facts about a pick into the plain-text origin block. Each value is redacted before it is cut, and each
+ * finished line is redacted once more. Any redaction, or a sensitive pick, adds the closing note.
  */
 export function formatBlock(data: BlockData, extraPatterns: readonly RegExp[]): string {
   let redacted = false;
@@ -75,11 +75,18 @@ export function formatBlock(data: BlockData, extraPatterns: readonly RegExp[]): 
     findLine(data.find, clean),
     chainLine(data.chain, clean),
     contextLine(data.context, data.viewport, clean),
-  ].filter((line) => line !== undefined);
+  ]
+    .filter((line) => line !== undefined)
+    // Line by line, so that a configured pattern with `\s` cannot reach across a line break and join two lines.
+    .map((line) => {
+      const result = redact(line, extraPatterns);
+      redacted ||= result.redacted;
+      return result.text;
+    });
 
-  const block = redact(lines.join('\n'), extraPatterns);
-  const note = redacted || block.redacted || data.sensitive || data.element.sensitive;
-  return note ? `${block.text}\n${NOTE}` : block.text;
+  const block = lines.join('\n');
+  const note = redacted || data.sensitive || data.element.sensitive;
+  return note ? `${block}\n${NOTE}` : block;
 }
 
 function pageLine(page: BlockData['page'], clean: Clean): string {
