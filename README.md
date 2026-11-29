@@ -51,15 +51,15 @@ it.
 
 `provideNgOrigin(config?)` takes one optional object. Every option is optional.
 
-| Option        | Type                                                    | Default | Example                                  | Meaning                                                                                  |
-| ------------- | ------------------------------------------------------- | ------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `modifier`    | `'alt' \| 'ctrl-shift'`                                 | `'alt'` | `'ctrl-shift'`                           | Modifier key combination that, held during a click, picks an element.                    |
-| `appPrefixes` | `readonly string[]`                                     | `[]`    | `['app-']`                               | Selector prefixes that mark a component as part of the app. Used for the class anchor.   |
-| `libraries`   | `Readonly<Record<string, string>>`                      | `{}`    | `{ 'ui-': 'ui-kit' }`                    | Maps a selector prefix to the name of the library package it belongs to.                 |
-| `breakpoints` | `Readonly<Record<string, number>>`                      | `{}`    | `{ md: 768, xl: 1440 }`                  | Named breakpoints, mapping a name to its minimum width in pixels.                        |
-| `textKeys`    | `(text: string, element: Element) => readonly string[]` | unset   | `(text) => lookupKeys(text)`             | Resolves translation keys for a visible text. See Translation keys for a ready-made one. |
-| `context`     | `() => Readonly<Record<string, unknown>>`               | unset   | `() => ({ role: inject(Session).role })` | Supplies extra context values for the block.                                             |
-| `redact`      | `readonly RegExp[]`                                     | `[]`    | `[/ORDER-\d{4}/]`                        | Patterns whose matches are replaced by a redaction marker.                               |
+| Option        | Type                                                    | Default | Example                                  | Meaning                                                                                                                     |
+| ------------- | ------------------------------------------------------- | ------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `modifier`    | `'alt' \| 'ctrl-shift'`                                 | `'alt'` | `'ctrl-shift'`                           | Modifier key combination that, held during a click, picks an element.                                                       |
+| `appPrefixes` | `readonly string[]`                                     | `[]`    | `['app-']`                               | Selector prefixes that mark a component as part of the app. Used for the class anchor.                                      |
+| `libraries`   | `Readonly<Record<string, string>>`                      | `{}`    | `{ 'ui-': 'ui-kit' }`                    | Maps a selector prefix to the name of the library package it belongs to.                                                    |
+| `breakpoints` | `Readonly<Record<string, number>>`                      | `{}`    | `{ md: 768, xl: 1440 }`                  | Named breakpoints, mapping a name to its minimum width in pixels.                                                           |
+| `textKeys`    | `(text: string, element: Element) => readonly string[]` | unset   | `(text) => lookupKeys(text)`             | Resolves translation keys for a visible text. See [Translation keys](#translation-keys-ngx-translate) for a ready-made one. |
+| `context`     | `() => Readonly<Record<string, unknown>>`               | unset   | `() => ({ role: inject(Session).role })` | Supplies extra context values for the block.                                                                                |
+| `redact`      | `readonly RegExp[]`                                     | `[]`    | `[/ORDER-\d{4}/]`                        | Patterns whose matches are replaced by a redaction marker.                                                                  |
 
 - `context` and `textKeys` run when an element is picked, not at startup, inside the environment injector's injection
   context. `inject()` works in them, and they see the current state of the app.
@@ -134,11 +134,50 @@ const block = await page.evaluate(() => window.ngOrigin.describe(document.queryS
 - Peer dependencies: `@angular/core` and `@angular/router` `^20.0.0 || ^21.0.0 || ^22.0.0`. In an app without a router
   the block leaves out the route data.
 - Optional peer dependency: `@ngx-translate/core` `>=17.0.0`, needed only for the `ng-origin/ngx-translate` entry point
-  (`ngxTranslateTextKeys`, see Translation keys).
+  (`ngxTranslateTextKeys`, see [Translation keys](#translation-keys-ngx-translate)).
 - The only runtime dependency is `tslib`.
 
 No data leaves the page. The tool makes no network requests, posts no messages to other windows and writes no storage.
 A block leaves the page only through the clipboard and `window.ngOrigin`.
+
+## Translation keys (ngx-translate)
+
+The block can list the translation keys behind an element's text. The `ng-origin/ngx-translate` entry point ships a
+ready-made resolver for [ngx-translate](https://github.com/ngx-translate/core). It needs `@ngx-translate/core` `>=17`,
+an optional peer dependency that no other entry point requires. Both ngx-translate 17 and 18 are supported.
+
+```ts
+import { isDevMode } from '@angular/core';
+import { provideNgOrigin } from 'ng-origin';
+import { ngxTranslateTextKeys } from 'ng-origin/ngx-translate';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    // ...
+    isDevMode() ? provideNgOrigin({ textKeys: ngxTranslateTextKeys() }) : [],
+  ],
+};
+```
+
+The resolver compares the element's text with the translations already loaded for the current language, flattened to
+dot keys such as `checkout.save`. It never triggers loading. Whitespace in the text and in the values is collapsed
+before comparing. Matching runs in three tiers:
+
+1. Exact: the value equals the text.
+2. Placeholders: the value contains `{{param}}` placeholders that can stand for any text, so `Hello {{name}}` matches
+   `Hello Ada`.
+3. Prefix: the text starts with the value, and the rest of the text starts with whitespace or punctuation, so `Save`
+   matches `Save, then close`.
+
+The result has at most 3 keys. Earlier tiers come first. Within the exact and placeholder tiers, keys are sorted
+alphabetically. In the prefix tier, longer values come first. Values that consist only of placeholders are ignored.
+Function values, as produced by compiled or tracked translations, are never called. If no translations are loaded,
+there are no keys.
+
+Without a `TranslateService` in the injector, the Find line shows `(failed: TranslateService is not provided)`.
+
+`textKeys` accepts any `(text, element) => string[]` function, so another i18n library or a custom lookup can replace
+this resolver.
 
 ## Block format
 
