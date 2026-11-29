@@ -286,7 +286,8 @@ component is found.
 `Projected into: <component>` or `Rendered in: CDK overlay`
 
 - Walking up the DOM from the element, skipping the hosts of the `Inside` components, the first component host found is
-  printed as `Projected into`. It is left out when that host is the `Declared in` component.
+  printed as `Projected into`. It is left out when that host is the `Declared in` component, or when there is no
+  `Declared in` component.
 - An element inside a CDK overlay container prints `Rendered in: CDK overlay` instead, and there is no `Projected into`
   line.
 
