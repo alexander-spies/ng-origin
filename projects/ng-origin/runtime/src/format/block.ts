@@ -43,7 +43,7 @@ const SEPARATOR = ' · ';
 const ELLIPSIS = '…';
 const NOTE = 'Note: sensitive values redacted';
 const TEXT_LIMIT = 80;
-const HREF_LIMIT = 80;
+const ATTRIBUTE_LIMIT = 80;
 const QUERY_LIMIT = 80;
 const INPUT_LIMIT = 60;
 const MAX_INPUTS = 6;
@@ -106,7 +106,7 @@ function elementLine(element: ElementInfo, clean: Clean): string {
     line += ` "${text}"`;
   }
   for (const [name, value] of element.attributes) {
-    line += `${SEPARATOR}${name}=${clean(value, name === 'href' ? HREF_LIMIT : undefined)}`;
+    line += `${SEPARATOR}${name}=${clean(value, ATTRIBUTE_LIMIT)}`;
   }
   return line;
 }

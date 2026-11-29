@@ -95,11 +95,25 @@ describe('formatBlock', () => {
     expect(line(formatBlock(data, []), 'Element')).toBe(`Element: <a> · href=${href.slice(0, 80)}…`);
   });
 
-  it('cuts element text at 80 and leaves other attributes whole', () => {
+  it('cuts element text and every attribute value at 80', () => {
     const text = 'Save the demo '.repeat(10);
     const title = 'demo title '.repeat(10).trim();
-    const data = base({ element: element({ tag: 'button', text, attributes: [['title', title]] }) });
-    expect(line(formatBlock(data, []), 'Element')).toBe(`Element: <button> "${text.slice(0, 80)}…" · title=${title}`);
+    const testid = 'demo-test-id-'.repeat(7);
+    const short = 'x'.repeat(80);
+    const data = base({
+      element: element({
+        tag: 'button',
+        text,
+        attributes: [
+          ['name', short],
+          ['title', title],
+          ['data-testid', testid],
+        ],
+      }),
+    });
+    expect(line(formatBlock(data, []), 'Element')).toBe(
+      `Element: <button> "${text.slice(0, 80)}…" · name=${short} · title=${title.slice(0, 80)}… · data-testid=${testid.slice(0, 80)}…`,
+    );
   });
 
   it('Page line', () => {

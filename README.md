@@ -252,7 +252,7 @@ of the deepest activated route in that outlet that has a component. No named out
 - Text is the element's own text nodes, or its full text when it has none. Whitespace is collapsed and the text is cut
   at 80 characters.
 - Attributes are shown when present, in this order: `id`, `role`, `type`, `name`, `aria-label`, `title`, `href`,
-  `data-cypress`, `data-testid`. `href` is cut at 80 characters. No other attribute is read.
+  `data-cypress`, `data-testid`. Every attribute value is cut at 80 characters. No other attribute is read.
 - The `value` attribute and current values are never included. The text of `input`, `textarea`, `select` and
   content-editable elements is never included, nor the text of anything inside them. In those cases the line has no
   quoted text.
@@ -408,8 +408,8 @@ Context: viewport=1024×768
   reported by Angular's debug API as part of the rendering component. `Declared in` then names the rendering
   component, and `Find` takes class and test-id anchors from ancestors in its view. The `Chain` line still lists the
   component that declares the template.
-- Numeric limits: text 80, `href` 80, query 80, input values 60, at most 6 inputs, at most 3 translation keys, 2
-  `Inside` levels, a chain over 6 shown as 3 + `…` + 3.
+- Numeric limits: text 80, attribute values 80, query 80, input values 60, at most 6 inputs, at most 3 translation
+  keys, 2 `Inside` levels, a chain over 6 shown as 3 + `…` + 3.
 
 The `Template` line needs source locations in the DOM. On Angular 22.1.4 and later, enable them in a development
 tsconfig only, never in a production build:
