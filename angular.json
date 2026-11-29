@@ -97,6 +97,17 @@
             },
             "module": {
               "browser": "projects/demo/src/main.module.ts"
+            },
+            "package": {
+              "tsConfig": "projects/demo/tsconfig.app.package.json"
+            },
+            "unguarded": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/demo/src/app/dev-tools.providers.ts",
+                  "with": "projects/demo/src/app/dev-tools.providers.unguarded.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

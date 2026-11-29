@@ -9,11 +9,12 @@
     "test": "vitest run",
     "build:lib": "ng build ng-origin && cp README.md LICENSE CHANGELOG.md dist/ng-origin/",
     "pack:check": "node scripts/check-pack.mjs",
+    "check:prod": "node scripts/check-prod-bundle.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
-    "ci": "npm run lint && npm run format:check && npm test && npm run build:lib && npm run pack:check && npm run e2e"
+    "ci": "npm run lint && npm run format:check && npm test && npm run build:lib && npm run pack:check && npm run check:prod && npm run e2e"
   },
   "private": true,
   "dependencies": {

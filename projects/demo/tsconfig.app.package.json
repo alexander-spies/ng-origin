@@ -1,0 +1,8 @@
+/* Builds the demo against the built package in node_modules instead of the library sources. */
+/* Used by the `package` build configuration in scripts/check-prod-bundle.mjs. */
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {}
+  }
+}
