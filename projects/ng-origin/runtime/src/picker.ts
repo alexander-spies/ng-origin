@@ -19,16 +19,23 @@ export function gesture(
   if (e.metaKey) {
     return null;
   }
-  if (modifier === 'alt') {
-    if (!e.altKey || e.ctrlKey) {
-      return null;
+  switch (modifier) {
+    case 'alt':
+      if (!e.altKey || e.ctrlKey) {
+        return null;
+      }
+      return e.shiftKey ? 'append' : 'copy';
+    case 'ctrl-shift':
+      if (!e.ctrlKey || !e.shiftKey) {
+        return null;
+      }
+      return e.altKey ? 'append' : 'copy';
+    default: {
+      // A new modifier fails to compile here until it gets its case.
+      const unknown: never = modifier;
+      throw new Error(`ng-origin: unknown modifier ${String(unknown)}`);
     }
-    return e.shiftKey ? 'append' : 'copy';
   }
-  if (!e.ctrlKey || !e.shiftKey) {
-    return null;
-  }
-  return e.altKey ? 'append' : 'copy';
 }
 
 /** What the picker needs. `start` supplies the real values; tests supply fakes. */

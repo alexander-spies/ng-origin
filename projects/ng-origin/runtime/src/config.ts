@@ -1,4 +1,8 @@
-/** Modifier key combination that, held during a click, picks an element. */
+/**
+ * Modifier key combination that, held during a click, picks an element: `'alt'` (Alt+Click) or `'ctrl-shift'`
+ * (Ctrl+Shift+Click). With Shift added to Alt (Alt+Shift+Click), or Alt added to Ctrl+Shift (Ctrl+Shift+Alt+Click),
+ * the click appends the block to the last copied text instead.
+ */
 export type NgOriginModifier = 'alt' | 'ctrl-shift';
 
 /**

@@ -63,6 +63,10 @@ describe('gesture', () => {
   ])('%s with modifier %s gives %s', (keys, modifier, expected) => {
     expect(gesture(flags(keys), modifier)).toBe(expected);
   });
+
+  it('throws for a modifier that the config check would have rejected', () => {
+    expect(() => gesture(flags('Ctrl+Shift'), 'meta' as never)).toThrow('ng-origin: unknown modifier meta');
+  });
 });
 
 describe('installPicker', () => {
