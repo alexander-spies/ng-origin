@@ -428,6 +428,62 @@ describe('installPicker', () => {
     expect(overlay.hideOutline).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['Ctrl', { key: 'Control', altKey: true, ctrlKey: true }],
+    ['Meta', { key: 'Meta', altKey: true, metaKey: true }],
+  ])('hides when %s joins Alt and the keys no longer form the gesture', (_name, init) => {
+    const { overlay } = setup();
+    el.dispatchEvent(mouse('pointermove'));
+    altDown();
+    expect(overlay.showOutline).toHaveBeenCalledOnce();
+
+    document.body.dispatchEvent(key('keydown', init));
+
+    expect(overlay.hideOutline).toHaveBeenCalledOnce();
+  });
+
+  it('forgets a resting target that left the document', () => {
+    const { overlay, label } = setup();
+    el.dispatchEvent(mouse('pointermove'));
+    el.remove();
+
+    altDown();
+    expect(overlay.showOutline).not.toHaveBeenCalled();
+    expect(label).not.toHaveBeenCalled();
+
+    // Forgotten, not just skipped: back in the document, it needs a new pointermove.
+    document.body.append(el);
+    altDown();
+    expect(overlay.showOutline).not.toHaveBeenCalled();
+    el.dispatchEvent(mouse('pointermove', { altKey: true }));
+    vi.runAllTimers();
+    expect(overlay.showOutline).toHaveBeenCalledExactlyOnceWith(el, 'button in Page');
+  });
+
+  it('does not draw a target that left the document before its frame', () => {
+    const { overlay } = setup();
+
+    el.dispatchEvent(mouse('pointermove', { altKey: true }));
+    el.remove();
+    vi.runAllTimers();
+
+    expect(overlay.showOutline).not.toHaveBeenCalled();
+  });
+
+  it('hides instead of redrawing on scroll when the outlined element left the document', () => {
+    const { overlay } = setup();
+    el.dispatchEvent(mouse('pointermove'));
+    altDown();
+    expect(overlay.showOutline).toHaveBeenCalledOnce();
+
+    el.remove();
+    document.dispatchEvent(new Event('scroll'));
+    vi.runAllTimers();
+
+    expect(overlay.showOutline).toHaveBeenCalledOnce();
+    expect(overlay.hideOutline).toHaveBeenCalledOnce();
+  });
+
   it('falls back to the tag name when the label fails', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { overlay } = setup('alt', {

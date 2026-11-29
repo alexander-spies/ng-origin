@@ -60,8 +60,10 @@ export interface PickerDeps {
  *   are cancelled and stopped, also after the modifier is released, until the next `pointerdown` that is no pick.
  *   Clicks without a click count (keyboard activation, `el.click()`) always pass.
  * - **Hover.** While the gesture is held, the element under the pointer is outlined, at most once per frame. Pressing
- *   the modifier outlines the element under the resting pointer right away. Releasing it, the pointer leaving the
- *   document and a window blur hide the outline; after a blur, only a gesture `keydown` shows it again.
+ *   the modifier outlines the element under the resting pointer right away. Releasing it, a `keydown` whose keys no
+ *   longer form the gesture (Ctrl or Meta joining Alt), the pointer leaving the document and a window blur hide the
+ *   outline; after a blur, only a gesture `keydown` shows it again. An element that has left the document is forgotten
+ *   and never outlined.
  * - **Pass-through.** Without the gesture, no handler changes an event. Key events are never changed.
  *
  * Returns a function that removes every listener.
@@ -108,11 +110,22 @@ export function installPicker(deps: PickerDeps): () => void {
     drawn = target;
   };
 
+  /** The element under the resting pointer, or null. One that has left the document is forgotten. */
+  const restingTarget = (): Element | null => {
+    if (hovered !== null && !hovered.isConnected) {
+      hovered = null;
+    }
+    return hovered;
+  };
+
   const requestDraw = (): void => {
     frame ??= win.requestAnimationFrame(() => {
       frame = undefined;
-      if (hovered !== null && !blocked) {
-        draw(hovered);
+      const target = restingTarget();
+      if (target === null) {
+        hide();
+      } else if (!blocked) {
+        draw(target);
       }
     });
   };
@@ -172,11 +185,16 @@ export function installPicker(deps: PickerDeps): () => void {
 
   const onKeyDown = (e: KeyboardEvent): void => {
     if (gesture(e, modifier) === null) {
+      // For example Ctrl or Meta pressed while Alt is held: the keys no longer form the gesture.
+      hide();
       return;
     }
     blocked = false;
-    if (hovered !== null && hovered !== drawn) {
-      draw(hovered);
+    const target = restingTarget();
+    if (target === null) {
+      hide();
+    } else if (target !== drawn) {
+      draw(target);
     }
   };
 
