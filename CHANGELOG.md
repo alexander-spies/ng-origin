@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 ### Added
 
-- Package scaffold.
+- Origin block: Alt+Click any element in an Angular dev app to copy a plain-text block with the page and route, the
+  element, the library component it belongs to, the declaring component with file and line, the projection host or
+  CDK overlay it is rendered in, the template location (Angular 22.1.4 and later with `enableTemplateSourceLocations`),
+  search anchors, the component chain and app context. Secret-shaped values are redacted.
+- Alt+Click copies the block and Alt+Shift+Click appends to the last one. The `modifier` option also offers
+  `ctrl-shift` as an alternative key combination.
+- Hover outline and label while the modifier is held, and a toast after a copy. Both are drawn above modal dialogs
+  and popovers.
+- Clipboard fallback for pages where the async Clipboard API is unavailable.
+- Kill switch: `localStorage.setItem('ng-origin', 'off')` switches the tool off in one browser.
+- `window.ngOrigin` with `last` and `describe(element)` for tests and scripts.
+- `provideNgOrigin` with configuration (`modifier`, `appPrefixes`, `libraries`, `breakpoints`, `textKeys`, `context`,
+  `redact`). It runs in dev mode only. Production builds contain nothing but an empty provider function.
+- The `ng-origin/ngx-translate` entry point with `ngxTranslateTextKeys` to list the translation keys behind an
+  element's text.
