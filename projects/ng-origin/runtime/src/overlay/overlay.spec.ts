@@ -138,9 +138,11 @@ describe('createOverlay', () => {
     expect(part('label').style.display).toBe('none');
   });
 
-  it('keeps drawing with fallback styles when showPopover throws', () => {
+  it('keeps drawing with fallback styles when showPopover throws, and warns once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failure = new DOMException('nope', 'InvalidStateError');
     proto.showPopover = () => {
-      throw new DOMException('nope', 'InvalidStateError');
+      throw failure;
     };
     proto.hidePopover = vi.fn();
     const overlay = createOverlay(document);
@@ -151,6 +153,16 @@ describe('createOverlay', () => {
     expect(root.style.getPropertyValue('display')).toBe('block');
     expect(part('outline').style.display).toBe('block');
     expect(part('toast').style.display).toBe('block');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'ng-origin: the overlay popover failed; using a fixed layer, which open dialogs may cover',
+      failure,
+    );
+  });
+
+  it('does not warn without the popover API', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    createOverlay(document).showOutline(target(), 'a');
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('re-attaches a root the app removed', () => {

@@ -22,6 +22,7 @@ export function createOverlay(doc: Document): Overlay {
   let shown = false;
   let lastTarget: Element | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let fallbackWarned = false;
 
   function build(): Parts {
     const root = doc.createElement('div');
@@ -115,8 +116,12 @@ export function createOverlay(doc: Document): Overlay {
         root.showPopover();
       }
       setVisible(root, true);
-    } catch {
+    } catch (error) {
       shown = false;
+      if (!fallbackWarned) {
+        fallbackWarned = true;
+        console.warn('ng-origin: the overlay popover failed; using a fixed layer, which open dialogs may cover', error);
+      }
       useFallback(root);
     }
   }
