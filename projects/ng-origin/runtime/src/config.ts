@@ -19,28 +19,28 @@ export type TextKeysResolver = (text: string, element: Element) => readonly stri
  */
 export type ContextCallback = () => Readonly<Record<string, unknown>>;
 
-/** Options accepted by ng-origin. */
+/** Options accepted by ng-origin. An option set to `undefined` counts as not set. */
 export interface NgOriginConfig {
   /** Modifier key combination for the pick gesture. */
-  readonly modifier?: NgOriginModifier;
+  readonly modifier?: NgOriginModifier | undefined;
   /**
    * Prefixes of the app's own CSS classes. The longest class that starts with one becomes the class anchor in the Find
    * line. Must not be empty.
    */
-  readonly appPrefixes?: readonly string[];
+  readonly appPrefixes?: readonly string[] | undefined;
   /** Maps a selector prefix to the name of the library package it belongs to. */
-  readonly libraries?: Readonly<Record<string, string>>;
+  readonly libraries?: Readonly<Record<string, string>> | undefined;
   /** Named breakpoints, mapping a name to its minimum width in pixels. */
-  readonly breakpoints?: Readonly<Record<string, number>>;
+  readonly breakpoints?: Readonly<Record<string, number>> | undefined;
   /** Resolves translation keys for a visible text. */
-  readonly textKeys?: TextKeysResolver;
+  readonly textKeys?: TextKeysResolver | undefined;
   /** Supplies extra context values for the block. */
-  readonly context?: ContextCallback;
+  readonly context?: ContextCallback | undefined;
   /**
    * Patterns whose matches are replaced by a redaction marker, on top of the built-in secret patterns. Every match is
    * replaced, with or without the `g` flag.
    */
-  readonly redact?: readonly RegExp[];
+  readonly redact?: readonly RegExp[] | undefined;
 }
 
 /** Configuration after defaults have been applied. */
