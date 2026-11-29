@@ -59,7 +59,9 @@ describe('ngxTranslateTextKeys', () => {
   it('throws when the service is missing', () => {
     const injector = testInjector([]);
     const resolver = ngxTranslateTextKeys();
-    expect(() => runInInjectionContext(injector, () => resolver('x', el))).toThrow(/TranslateService is not provided/);
+    expect(() => runInInjectionContext(injector, () => resolver('x', el))).toThrow(
+      new Error('TranslateService is not provided in the injector provideNgOrigin was registered in'),
+    );
   });
 
   it('caches the flattened map per translations object', () => {

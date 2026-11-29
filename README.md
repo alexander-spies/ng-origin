@@ -185,7 +185,9 @@ The result has at most 3 keys. Earlier tiers come first. Within the exact and pl
 alphabetically. In the prefix tier, longer values come first. Function values, as produced by compiled or tracked
 translations, are never called. If no translations are loaded, there are no keys.
 
-Without a `TranslateService` in the injector, the Find line shows `(failed: TranslateService is not provided)`.
+Without a `TranslateService` in the injector, the Find line shows
+`(failed: TranslateService is not provided in the injector provideNgOrigin was registered in)`. Provide ngx-translate
+in the same injector as `provideNgOrigin`, or in one of its parents.
 
 `textKeys` accepts any `(text, element) => string[]` function, so another i18n library or a custom lookup can replace
 this resolver.

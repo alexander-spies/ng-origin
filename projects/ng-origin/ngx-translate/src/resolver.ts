@@ -29,7 +29,7 @@ export function ngxTranslateTextKeys(): TextKeysResolver {
     return (text) => {
       const service = inject(TranslateService, { optional: true });
       if (!service) {
-        throw new Error('TranslateService is not provided');
+        throw new Error('TranslateService is not provided in the injector provideNgOrigin was registered in');
       }
       const lang = service.getCurrentLang() as string | null | undefined;
       if (!lang) {
