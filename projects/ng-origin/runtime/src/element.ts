@@ -17,7 +17,7 @@ export function readElement(el: Element): ElementInfo {
   const attributes: [string, string][] = [];
   for (const name of allowedAttributes()) {
     const value = el.getAttribute(name);
-    if (value !== null) {
+    if (value !== null && collapseWhitespace(value) !== '') {
       attributes.push([name, value]);
     }
   }

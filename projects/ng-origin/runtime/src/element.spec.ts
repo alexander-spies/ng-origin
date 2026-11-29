@@ -83,4 +83,17 @@ describe('readElement', () => {
     svg.appendChild(path);
     expect(readElement(path).tag).toBe('path');
   });
+
+  it('omits attributes whose value is empty or whitespace only', () => {
+    const el = fixture('<a href="/x" title="" aria-label="   " id=" "></a>');
+    expect(readElement(el).attributes).toEqual([['href', '/x']]);
+  });
+
+  it('keeps a non-empty title next to omitted empty attributes', () => {
+    const el = fixture('<a href="/x" title="Open" aria-label=""></a>');
+    expect(readElement(el).attributes).toEqual([
+      ['title', 'Open'],
+      ['href', '/x'],
+    ]);
+  });
 });

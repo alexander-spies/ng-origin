@@ -251,7 +251,7 @@ of the deepest activated route in that outlet that has a component. No named out
 
 - Text is the element's own text nodes, or its full text when it has none. Whitespace is collapsed and the text is cut
   at 80 characters.
-- Attributes are shown when present, in this order: `id`, `role`, `type`, `name`, `aria-label`, `title`, `href`,
+- Attributes are shown when present with a non-empty value, in this order: `id`, `role`, `type`, `name`, `aria-label`, `title`, `href`,
   `data-cypress`, `data-testid`. Every attribute value is cut at 80 characters. No other attribute is read.
 - The `value` attribute and current values are never included. The text of `input`, `textarea`, `select` and
   content-editable elements is never included, nor the text of anything inside them. In those cases the line has no
