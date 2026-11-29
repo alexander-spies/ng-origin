@@ -85,6 +85,16 @@ test('chain from a named outlet reaches the root component', async ({ page }) =>
   expect(lines(block)).toContain('Chain: HelpPanel > App');
 });
 
+test('template rendered by another component (known limitation)', async ({ page }) => {
+  await gotoReady(page, '/');
+  // The button is written in an <ng-template> of HomePage, which TemplateHost renders through ngTemplateOutlet.
+  const block = await describeByTestId(page, 'outlet-button');
+
+  // Angular's debug API reports the rendering component; the chain still lists the declaring one.
+  expect(block).toMatch(lineWithSource('Declared in: TemplateHost', 'template-host'));
+  expect(block).toMatch(/^Chain: .*\bHomePage\b/m);
+});
+
 test('context', async ({ page }) => {
   await gotoReady(page, '/');
   const block = await describeByTestId(page, 'paragraph');

@@ -5,10 +5,19 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CardShell } from '../shell/card-shell';
+import { TemplateHost } from '../shell/template-host';
 
 @Component({
   selector: 'demo-home-page',
-  imports: [CardShell, MatButtonModule, MatMenuModule, MatFormFieldModule, MatSelectModule, TranslatePipe],
+  imports: [
+    CardShell,
+    TemplateHost,
+    MatButtonModule,
+    MatMenuModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    TranslatePipe,
+  ],
   template: `
     <h1 data-testid="title">{{ 'home.title' | translate }}</h1>
 
@@ -72,6 +81,11 @@ import { CardShell } from '../shell/card-shell';
     <div id="demo-popover" popover data-testid="popover">
       <button data-testid="popover-button">Inside popover</button>
     </div>
+
+    <ng-template #elsewhere>
+      <button data-testid="outlet-button">Rendered elsewhere</button>
+    </ng-template>
+    <demo-template-host [template]="elsewhere" />
   `,
 })
 export class HomePage {
