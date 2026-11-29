@@ -99,6 +99,8 @@ A toast shows for 2 seconds:
 - `ng-origin: copied <Name>` after a pick, where `<Name>` is the `Declared in` component.
 - `ng-origin: appended <Name>` after an append.
 - `ng-origin: copy failed, see ngOrigin.last` when the clipboard could not be written.
+- `ng-origin: pick failed, see console` when the block could not be built. The error is logged with `console.error`,
+  and the clipboard and `ngOrigin.last` keep what they held before.
 
 The block is written with the async Clipboard API, with a fallback for pages where it is unavailable. If both fail, the
 block is still in `window.ngOrigin.last`.

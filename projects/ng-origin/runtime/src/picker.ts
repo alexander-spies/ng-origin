@@ -31,9 +31,10 @@ export function gesture(
       }
       return e.altKey ? 'append' : 'copy';
     default: {
-      // A new modifier fails to compile here until it gets its case.
-      const unknown: never = modifier;
-      throw new Error(`ng-origin: unknown modifier ${String(unknown)}`);
+      // A new modifier fails to compile here until it gets its case. At runtime the config check lets none through.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- only the type check matters
+      const unhandled: never = modifier;
+      return null;
     }
   }
 }
@@ -138,6 +139,11 @@ export function installPicker(deps: PickerDeps): () => void {
       deps.pick(target, mode);
     } catch (error) {
       console.error('ng-origin: pick failed', error);
+      try {
+        overlay.showToast('ng-origin: pick failed, see console');
+      } catch (toastError) {
+        console.error('ng-origin: could not show the toast', toastError);
+      }
     }
   };
 

@@ -64,8 +64,8 @@ describe('gesture', () => {
     expect(gesture(flags(keys), modifier)).toBe(expected);
   });
 
-  it('throws for a modifier that the config check would have rejected', () => {
-    expect(() => gesture(flags('Ctrl+Shift'), 'meta' as never)).toThrow('ng-origin: unknown modifier meta');
+  it('forms no gesture for a modifier that the config check would have rejected', () => {
+    expect(gesture(flags('Ctrl+Shift'), 'meta' as never)).toBeNull();
   });
 });
 
@@ -317,6 +317,44 @@ describe('installPicker', () => {
 
     expect(error).toHaveBeenCalledExactlyOnceWith('ng-origin: pick failed', failure);
     expect([down.defaultPrevented, click.defaultPrevented]).toEqual([true, true]);
+  });
+
+  it('shows a toast for a failing pick', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { overlay } = setup('alt', {
+      pick: () => {
+        throw new Error('no block');
+      },
+    });
+
+    el.dispatchEvent(mouse('pointerdown', { altKey: true }));
+
+    expect(overlay.showToast).toHaveBeenCalledExactlyOnceWith('ng-origin: pick failed, see console');
+  });
+
+  it('logs a toast that cannot be shown after a failing pick', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const toastFailure = new Error('no toast');
+    const overlay = {
+      showOutline: vi.fn(),
+      hideOutline: vi.fn(),
+      showToast: vi.fn(() => {
+        throw toastFailure;
+      }),
+      destroy: vi.fn(),
+    };
+    setup('alt', {
+      overlay,
+      pick: () => {
+        throw new Error('no block');
+      },
+    });
+    const down = mouse('pointerdown', { altKey: true });
+
+    expect(() => el.dispatchEvent(down)).not.toThrow();
+
+    expect(error).toHaveBeenLastCalledWith('ng-origin: could not show the toast', toastFailure);
+    expect(down.defaultPrevented).toBe(true);
   });
 
   it('outlines the resting target on Alt keydown', () => {
