@@ -122,11 +122,16 @@ and no `window.ngOrigin`.
 - `ngOrigin.describe(element)` returns the block for an element. It does not copy and does not change `last`. It
   throws a `TypeError` for anything that is not an element.
 
-The runtime loads after the app has bootstrapped, so wait for `'ngOrigin' in window` first. With Playwright:
+The runtime loads after the app has bootstrapped, so wait for `'ngOrigin' in window` first. Its type is exported as
+`NgOriginGlobal`. The `Window` type is not extended, so cast `window` as below. With Playwright:
 
 ```ts
+import type { NgOriginGlobal } from 'ng-origin';
+
 await page.waitForFunction(() => 'ngOrigin' in window);
-const block = await page.evaluate(() => window.ngOrigin.describe(document.querySelector('#save')!));
+const block = await page.evaluate(() =>
+  (window as unknown as { ngOrigin: NgOriginGlobal }).ngOrigin.describe(document.querySelector('#save')!),
+);
 ```
 
 ## Supported versions

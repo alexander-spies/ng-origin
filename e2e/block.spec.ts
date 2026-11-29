@@ -5,14 +5,11 @@ import {
   describeByTestId,
   gotoReady,
   lineWithSource,
+  type NgOriginWindow,
   readClipboard,
   waitForNgOrigin,
   writeClipboard,
 } from './helpers';
-
-interface NgOriginWindow {
-  ngOrigin?: { readonly last: string | null; describe(el: unknown): string };
-}
 
 function lines(block: string): string[] {
   return block.split('\n');
@@ -143,7 +140,7 @@ test('describe(null) throws TypeError', async ({ page }) => {
   await gotoReady(page, '/');
   const thrown = await page.evaluate(() => {
     try {
-      (window as unknown as NgOriginWindow).ngOrigin?.describe(null);
+      (window as unknown as NgOriginWindow).ngOrigin?.describe(null as unknown as Element);
       return 'nothing';
     } catch (error) {
       return error instanceof TypeError ? 'TypeError' : String(error);

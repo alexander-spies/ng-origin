@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and popovers.
 - Clipboard fallback for pages where the async Clipboard API is unavailable.
 - Kill switch: `localStorage.setItem('ng-origin', 'off')` switches the tool off in one browser.
-- `window.ngOrigin` with `last` and `describe(element)` for tests and scripts.
+- `window.ngOrigin` with `last` and `describe(element)` for tests and scripts, and its type `NgOriginGlobal`.
 - `provideNgOrigin` with configuration (`modifier`, `appPrefixes`, `libraries`, `breakpoints`, `textKeys`, `context`,
   `redact`). It runs in dev mode only. Production builds contain nothing but an empty provider function.
 - The `ng-origin/ngx-translate` entry point with `ngxTranslateTextKeys` to list the translation keys behind an

@@ -7,7 +7,11 @@
     "moduleResolution": "Bundler",
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "ng-origin": ["../projects/ng-origin/src/public-api.ts"],
+      "ng-origin/runtime": ["../projects/ng-origin/runtime/src/index.ts"]
+    }
   },
   "include": ["**/*.ts", "../playwright.config.ts"]
 }

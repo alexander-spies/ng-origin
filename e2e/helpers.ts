@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import type { NgOriginGlobal } from 'ng-origin';
 import { PNG } from 'pngjs';
 
 import { OUTLINE_COLOR } from '../projects/ng-origin/runtime/src/overlay/colors';
@@ -29,6 +30,11 @@ export function hasColor(png: Buffer, rgb: readonly [number, number, number], to
   return false;
 }
 
+/** `window` with the runtime's global, which is absent until the runtime has started. */
+export interface NgOriginWindow {
+  readonly ngOrigin?: NgOriginGlobal;
+}
+
 /** Opens `url` and waits for `window.ngOrigin`, which the runtime defines after bootstrap. */
 export async function gotoReady(page: Page, url: string): Promise<void> {
   await page.goto(url);
@@ -48,7 +54,7 @@ export async function describeBySelector(page: Page, selector: string): Promise<
     if (!element) {
       throw new Error(`No element matches ${query}`);
     }
-    const api = (window as unknown as { ngOrigin?: { describe(el: Element): string } }).ngOrigin;
+    const api = (window as unknown as NgOriginWindow).ngOrigin;
     if (!api) {
       throw new Error('window.ngOrigin is not available');
     }

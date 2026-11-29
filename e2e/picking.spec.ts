@@ -1,10 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { gotoReady, pick, readClipboard, waitForNgOrigin, writeClipboard } from './helpers';
-
-interface NgOriginWindow {
-  ngOrigin?: { readonly last: string | null };
-}
+import { gotoReady, type NgOriginWindow, pick, readClipboard, waitForNgOrigin, writeClipboard } from './helpers';
 
 interface KeydownRecord {
   code: string;
