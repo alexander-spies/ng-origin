@@ -1,5 +1,7 @@
 // Angular itself defines globals (`ngDevMode`) when it loads; that is the peer dependency's setup, not ng-origin's.
 import '@angular/core';
+// Likewise for the ngx-translate peer dependency that the `ng-origin/ngx-translate` entry imports.
+import '@ngx-translate/core';
 import { describe, expect, it, vi } from 'vitest';
 
 // This file must not import any ng-origin module statically: a global defined while a module loads would already be
