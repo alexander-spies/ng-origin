@@ -47,7 +47,7 @@ describe('validateConfig', () => {
 
   it('rejects an empty library prefix or package name', () => {
     const message =
-      'ng-origin: invalid config option "libraries": expected an object of non-empty package names by non-empty prefix';
+      'ng-origin: invalid config option "libraries": expected a plain object of non-empty package names by non-empty prefix';
 
     expect(validateConfig({ libraries: { '': 'ui-kit' } })).toEqual({ ok: false, option: 'libraries', message });
     expect(validateConfig({ libraries: { 'ui-': '' } })).toEqual({ ok: false, option: 'libraries', message });
@@ -68,9 +68,11 @@ describe('validateConfig', () => {
     ['libraries', { 'ui-': 1 }],
     ['libraries', { 'ui-': '' }],
     ['libraries', { '': 'ui-kit' }],
+    ['libraries', new Map([['ui-', 'ui-kit']])],
     ['breakpoints', { md: '768' }],
     ['breakpoints', { md: -1 }],
     ['breakpoints', { md: Number.POSITIVE_INFINITY }],
+    ['breakpoints', new Map([['md', 768]])],
     ['textKeys', ['key']],
     ['context', 1],
     ['redact', ['x']],
@@ -82,11 +84,11 @@ describe('validateConfig', () => {
     expect(result.ok ? '' : result.message).toMatch(new RegExp(`^ng-origin: invalid config option "${option}": `));
   });
 
-  it.each([[null], ['alt'], [['alt']]])('rejects the config %o, which is not an object', (config) => {
+  it.each([[null], ['alt'], [['alt']], [new Map()]])('rejects the config %o, which is not a plain object', (config) => {
     expect(validateConfig(config)).toEqual({
       ok: false,
       option: 'config',
-      message: 'ng-origin: invalid config: expected an object',
+      message: 'ng-origin: invalid config: expected a plain object',
     });
   });
 });

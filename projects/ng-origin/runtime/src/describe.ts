@@ -201,7 +201,7 @@ function contextPairs(deps: DescribeDeps): CallbackResult<readonly (readonly [st
   return guard('context', () => {
     const value: unknown = deps.inContext(() => context());
     if (!isPlainObject(value)) {
-      throw new Error('context must return an object');
+      throw new Error('context must return a plain object');
     }
     return Object.entries(value);
   });

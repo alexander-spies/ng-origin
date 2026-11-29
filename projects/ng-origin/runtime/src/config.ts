@@ -69,7 +69,7 @@ export function validateConfig(config: unknown): ConfigValidation {
     return { ok: true, config: resolved };
   }
   if (!isPlainObject(config)) {
-    return { ok: false, option: 'config', message: 'ng-origin: invalid config: expected an object' };
+    return { ok: false, option: 'config', message: 'ng-origin: invalid config: expected a plain object' };
   }
 
   const readers = optionReaders();
@@ -109,7 +109,7 @@ function optionReaders(): OptionReaders {
       (value) => arrayOf(value, (item): item is string => typeof item === 'string' && item !== ''),
     ],
     libraries: [
-      'an object of non-empty package names by non-empty prefix',
+      'a plain object of non-empty package names by non-empty prefix',
       (value) => {
         const libraries = recordOf(value, (item): item is string => typeof item === 'string' && item !== '');
         // An empty prefix would never match, and an empty package name would be written as `()`.
@@ -117,7 +117,7 @@ function optionReaders(): OptionReaders {
       },
     ],
     breakpoints: [
-      'an object of widths >= 0',
+      'a plain object of widths >= 0',
       (value) =>
         recordOf(value, (item): item is number => typeof item === 'number' && Number.isFinite(item) && item >= 0),
     ],

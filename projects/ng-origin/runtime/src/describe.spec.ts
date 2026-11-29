@@ -343,10 +343,10 @@ describe('buildDescription', () => {
     expect(line(unprintable, 'Context')).toBe('Context: (failed: unknown error) · viewport=1024×768');
 
     const promise = describeWith({ context: () => Promise.resolve({}) as never });
-    expect(line(promise, 'Context')).toBe('Context: (failed: context must return an object) · viewport=1024×768');
+    expect(line(promise, 'Context')).toBe('Context: (failed: context must return a plain object) · viewport=1024×768');
 
     const list = describeWith({ context: () => ['a'] as never });
-    expect(line(list, 'Context')).toBe('Context: (failed: context must return an object) · viewport=1024×768');
+    expect(line(list, 'Context')).toBe('Context: (failed: context must return a plain object) · viewport=1024×768');
 
     const notAnArray = describeWith({ textKeys: () => 'a' as never });
     expect(line(notAnArray, 'Find')).toBe('Find: (failed: textKeys must return an array of strings) · .demo-link');
