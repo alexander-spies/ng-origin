@@ -19,30 +19,32 @@ function hasGetTranslations(service: unknown): service is TranslationsReader {
  * It never triggers loading: only translations that are already in memory are used.
  */
 export function ngxTranslateTextKeys(): TextKeysResolver {
-  if (!(typeof ngDevMode === 'undefined' || ngDevMode)) {
-    return () => [];
+  // The resolver stays inside this block: optimized builds drop it, and with it the matcher it calls. An early return
+  // for the other case would not do, because bundlers keep the functions the code after it refers to.
+  if (typeof ngDevMode === 'undefined' || ngDevMode) {
+    const cache = new WeakMap<object, FlatTranslations>();
+    return (text) => {
+      const service = inject(TranslateService, { optional: true });
+      if (!service) {
+        throw new Error('TranslateService is not provided');
+      }
+      const lang = service.getCurrentLang() as string | null | undefined;
+      if (!lang) {
+        return [];
+      }
+      const translations: unknown = hasGetTranslations(service)
+        ? service.getTranslations(lang)
+        : inject(TranslateStore).getTranslations(lang);
+      if (typeof translations !== 'object' || translations === null) {
+        return [];
+      }
+      let entries = cache.get(translations);
+      if (!entries) {
+        entries = flattenTranslations(translations);
+        cache.set(translations, entries);
+      }
+      return matchTextKeys(text, entries);
+    };
   }
-  const cache = new WeakMap<object, FlatTranslations>();
-  return (text) => {
-    const service = inject(TranslateService, { optional: true });
-    if (!service) {
-      throw new Error('TranslateService is not provided');
-    }
-    const lang = service.getCurrentLang() as string | null | undefined;
-    if (!lang) {
-      return [];
-    }
-    const translations: unknown = hasGetTranslations(service)
-      ? service.getTranslations(lang)
-      : inject(TranslateStore).getTranslations(lang);
-    if (typeof translations !== 'object' || translations === null) {
-      return [];
-    }
-    let entries = cache.get(translations);
-    if (!entries) {
-      entries = flattenTranslations(translations);
-      cache.set(translations, entries);
-    }
-    return matchTextKeys(text, entries);
-  };
+  return () => [];
 }

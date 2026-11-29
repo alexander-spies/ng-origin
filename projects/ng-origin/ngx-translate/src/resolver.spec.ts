@@ -1,6 +1,6 @@
 import { runInInjectionContext } from '@angular/core';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { testInjector } from '../../testing/injector';
 import { ngxTranslateTextKeys } from './resolver';
 
@@ -42,6 +42,18 @@ describe('ngxTranslateTextKeys', () => {
     ]);
     const resolver = ngxTranslateTextKeys();
     expect(runInInjectionContext(injector, () => resolver('Hallo', el))).toEqual(['a']);
+  });
+
+  it('resolves nothing with dev mode off', () => {
+    vi.stubGlobal('ngDevMode', false);
+    try {
+      const injector = testInjector([]);
+      const resolver = ngxTranslateTextKeys();
+      // No TranslateService is provided: a resolver that looked anything up would throw.
+      expect(runInInjectionContext(injector, () => resolver('Hallo', el))).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('throws when the service is missing', () => {
