@@ -2,7 +2,7 @@ import { DestroyRef, type EnvironmentInjector, inject, NgZone, runInInjectionCon
 import { Router, ROUTES } from '@angular/router';
 import { copyText } from './clipboard';
 import { validateConfig } from './config';
-import { buildDescription, type DescribeDeps, type Description, hoverLabel } from './describe';
+import { buildDescription, type DescribeDeps, type Description, hoverLabel, messageOf } from './describe';
 import { createNgFacade, type NgFacade } from './ng-facade';
 import { createOverlay } from './overlay/overlay';
 import { installPicker, type PickMode } from './picker';
@@ -129,7 +129,8 @@ function toastText(ok: boolean, appended: boolean, declaredInName: string | unde
 
 /**
  * Reads the route through the app's router when the app provides routes, else from `location`. Without routes no
- * `Router` is injected, so none is created as a side effect. The reader never throws; the first failure is logged once.
+ * `Router` is injected, so none is created as a side effect. The reader never throws: a failure is carried in
+ * `routeError` for the block, and the first one is logged with its stack.
  */
 function routeReader(injector: EnvironmentInjector): () => RouteInfo {
   const fromLocation = (): RouteInfo => readRoute(location.pathname + location.search, undefined);
@@ -150,7 +151,7 @@ function routeReader(injector: EnvironmentInjector): () => RouteInfo {
         warned = true;
         console.warn('ng-origin: could not read the router state', error);
       }
-      return fromLocation();
+      return { ...fromLocation(), routeError: messageOf(error) };
     }
   };
 }

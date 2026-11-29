@@ -15,6 +15,8 @@ export interface RouteInfo {
   readonly pattern?: string;
   readonly pageType?: unknown;
   readonly outlets: readonly { readonly name: string; readonly type: unknown }[];
+  /** Why the router state could not be read. Path and query then come from `location`. */
+  readonly routeError?: string;
 }
 
 const PRIMARY = 'primary';

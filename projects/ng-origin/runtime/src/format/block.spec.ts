@@ -123,6 +123,13 @@ describe('formatBlock', () => {
     expect(line(noPattern, 'Page')).toBe('Page: /items?a=1 → ItemsPage');
   });
 
+  it('Page line with a router that could not be read', () => {
+    const page = { path: '/items/7', query: 'tab=notes', routeError: 'no  router\nstate' };
+    expect(line(formatBlock(base({ page }), []), 'Page')).toBe(
+      'Page: /items/7?tab=notes · route (failed: no router state)',
+    );
+  });
+
   it('Outlet line', () => {
     const block = formatBlock(
       base({

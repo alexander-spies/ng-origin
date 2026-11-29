@@ -224,10 +224,30 @@ describe('start', () => {
     ]);
     const el = button();
 
-    expect(line(ngOrigin.describe(el), 'Page')).toBe('Page: /items/7');
-    expect(line(ngOrigin.describe(el), 'Page')).toBe('Page: /items/7');
+    const failed = /^Page: \/items\/7 · route \(failed: .+\)$/;
+    expect(line(ngOrigin.describe(el), 'Page')).toMatch(failed);
+    expect(line(ngOrigin.describe(el), 'Page')).toMatch(failed);
     expect(warn).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledWith('ng-origin: could not read the router state', expect.any(TypeError));
+  });
+
+  it('names the router failure in the Page line', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    history.replaceState(null, '', '/items/7?tab=notes');
+    const router = {
+      url: '/items/1',
+      get routerState(): never {
+        throw new Error('router state gone');
+      },
+    };
+    const ngOrigin = started(undefined, [
+      { provide: ROUTES, multi: true, useValue: [] },
+      { provide: Router, useValue: router },
+    ]);
+
+    expect(line(ngOrigin.describe(button()), 'Page')).toBe(
+      'Page: /items/7?tab=notes · route (failed: router state gone)',
+    );
   });
 
   it('reads window.ng when it is published after start', () => {

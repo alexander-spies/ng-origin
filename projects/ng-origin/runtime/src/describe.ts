@@ -44,7 +44,13 @@ export function buildDescription(el: Element, deps: DescribeDeps): Description {
   const viewport = deps.viewport();
 
   const data: BlockData = {
-    page: { path: route.path, query: route.query, pattern: route.pattern, component: typeName(route.pageType, ng) },
+    page: {
+      path: route.path,
+      query: route.query,
+      pattern: route.pattern,
+      component: typeName(route.pageType, ng),
+      routeError: route.routeError,
+    },
     outlets: route.outlets.flatMap((outlet) => {
       const component = typeName(outlet.type, ng);
       return component === undefined ? [] : [{ name: outlet.name, component }];
@@ -217,7 +223,8 @@ function guard<T>(name: 'context' | 'textKeys', run: () => T): CallbackResult<T>
   }
 }
 
-function messageOf(error: unknown): string {
+/** The message of a thrown value, for a `(failed: …)` item. Never throws. */
+export function messageOf(error: unknown): string {
   try {
     return error instanceof Error ? String(error.message) : String(error);
   } catch {

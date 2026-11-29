@@ -230,6 +230,8 @@ package is left out.
   paths. It is `/` when all are empty. The page component is the component of the deepest activated primary route that
   has one.
 - Without a router the line shows only the path and query.
+- If the router state cannot be read, path and query come from `location` and the route reads
+  `route (failed: <message>)`. The first such error is logged with `console.warn`.
 
 ### Outlet
 

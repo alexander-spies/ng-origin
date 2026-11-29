@@ -9,6 +9,8 @@ export interface BlockData {
     readonly query: string;
     readonly pattern?: string;
     readonly component?: string;
+    /** Why the router state could not be read; shown in place of the pattern. */
+    readonly routeError?: string;
   };
   readonly outlets: readonly { readonly name: string; readonly component: string }[];
   readonly element: ElementInfo;
@@ -88,6 +90,8 @@ function pageLine(page: BlockData['page'], clean: Clean): string {
   }
   if (page.pattern !== undefined) {
     line += `${SEPARATOR}route ${clean(page.pattern)}`;
+  } else if (page.routeError !== undefined) {
+    line += `${SEPARATOR}route ${failure(page.routeError, clean)}`;
   }
   if (page.component !== undefined) {
     line += ` → ${clean(page.component)}`;
