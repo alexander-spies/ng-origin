@@ -18,6 +18,9 @@
     "ci": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build:lib && npm run pack:check && npm run check:prod && npm run e2e"
   },
   "private": true,
+  "engines": {
+    "node": ">=22.22.2"
+  },
   "dependencies": {
     "@angular/cdk": "~20.2.14",
     "@angular/common": "^20.3.0",
@@ -35,8 +38,10 @@
     "@angular/build": "^20.3.43",
     "@angular/cli": "^20.3.43",
     "@angular/compiler-cli": "^20.3.0",
+    "@eslint/js": "^9.39.5",
     "@ngx-translate/core": "^17.0.0",
     "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
     "@types/pngjs": "^6.0.5",
     "angular-eslint": "^20.7.0",
     "eslint": "^9.39.5",
