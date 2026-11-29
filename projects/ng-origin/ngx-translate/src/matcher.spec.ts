@@ -99,4 +99,52 @@ describe('matchTextKeys', () => {
     expect(matchTextKeys('Speichern', entries(['a', ''], ['b', '   ']))).toEqual([]);
     expect(matchTextKeys('  ', entries(['a', '']))).toEqual([]);
   });
+
+  it('ignores values without a letter or digit outside their placeholders', () => {
+    const list = entries(['name.full', '{{lastName}}, {{firstName}}'], ['dash', '–'], ['range', '{{a}} – {{b}}']);
+    expect(matchTextKeys('Ja, gerne', list)).toEqual([]);
+    expect(matchTextKeys('–', list)).toEqual([]);
+    expect(matchTextKeys('1 – 5', list)).toEqual([]);
+    expect(matchTextKeys('Seite 1 von 5', entries(['page', 'Seite {{n}} von {{total}}']))).toEqual(['page']);
+  });
+
+  it('lets each placeholder stand for at least one character', () => {
+    expect(matchTextKeys('Hallo !', entries(['greet', 'Hallo {{name}}!']))).toEqual([]);
+    expect(matchTextKeys('ab x', entries(['pair', '{{a}}{{b}} x']))).toEqual(['pair']);
+    expect(matchTextKeys('a x', entries(['pair', '{{a}}{{b}} x']))).toEqual([]);
+  });
+
+  it('matches the literal parts between placeholders in order', () => {
+    const list = entries(['range', '{{a}} von {{b}} bis {{c}}']);
+    expect(matchTextKeys('1 von 2 bis 3', list)).toEqual(['range']);
+    expect(matchTextKeys('1 bis 2 von 3', list)).toEqual([]);
+    // A placeholder may hold text that repeats a literal part.
+    expect(matchTextKeys('a-b-c-Ende', entries(['parts', '{{a}}-{{b}}-Ende']))).toEqual(['parts']);
+    expect(matchTextKeys('von von bis bis bis', list)).toEqual(['range']);
+  });
+
+  it('matches placeholders and prefixes only for texts up to 200 characters', () => {
+    const list = entries(['count', '{{n}} neue Bewerbungen'], ['prefix', 'Alle']);
+    const pad = (length: number, tail: string) => 'x'.repeat(length - tail.length) + tail;
+    expect(matchTextKeys(pad(200, ' neue Bewerbungen'), list)).toEqual(['count']);
+    expect(matchTextKeys(pad(201, ' neue Bewerbungen'), list)).toEqual([]);
+    expect(matchTextKeys('Alle ' + 'x'.repeat(195), list)).toEqual(['prefix']);
+    expect(matchTextKeys('Alle ' + 'x'.repeat(196), list)).toEqual([]);
+    const long = 'Lang '.repeat(60).trim();
+    expect(matchTextKeys(long, entries(['long', long]))).toEqual(['long']);
+  });
+
+  it.each([
+    // 2469 characters, three placeholders: a backtracking regex took about 30 s here.
+    ['2469 characters, 3 placeholders', 'a '.repeat(1234) + 'b', '{{x}} a {{y}} a {{z}} a.'],
+    // 399 characters, six placeholders.
+    ['399 characters, 6 placeholders', 'a '.repeat(199) + 'b', '{{p}} a {{q}} a {{r}} a {{s}} a {{t}} a {{u}} a.'],
+    // 199 characters, six placeholders: under the length limit, so the placeholder tier runs.
+    ['199 characters, 6 placeholders', 'a '.repeat(99) + 'b', '{{p}} a {{q}} a {{r}} a {{s}} a {{t}} a {{u}} a.'],
+  ])('stays fast and returns no false key for %s', (_name, text, value) => {
+    const started = performance.now();
+    const keys = matchTextKeys(text, entries(['bad.key', value]));
+    expect(performance.now() - started).toBeLessThan(50);
+    expect(keys).toEqual([]);
+  });
 });

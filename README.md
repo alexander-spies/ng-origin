@@ -170,15 +170,18 @@ dot keys such as `checkout.save`. It never triggers loading. Whitespace in the t
 before comparing. Matching runs in three tiers:
 
 1. Exact: the value equals the text.
-2. Placeholders: the value contains `{{param}}` placeholders that can stand for any text, so `Hello {{name}}` matches
-   `Hello Ada`.
+2. Placeholders: the value contains `{{param}}` placeholders that can stand for any non-empty text, so
+   `Hello {{name}}` matches `Hello Ada`.
 3. Prefix: the text starts with the value, and the rest of the text starts with whitespace or punctuation, so `Save`
    matches `Save, then close`.
 
+Texts longer than 200 characters are only matched exactly. Values without a letter or digit outside their
+placeholders, such as `{{name}}` or `{{lastName}}, {{firstName}}`, are ignored, because they would match almost any
+text.
+
 The result has at most 3 keys. Earlier tiers come first. Within the exact and placeholder tiers, keys are sorted
-alphabetically. In the prefix tier, longer values come first. Values that consist only of placeholders are ignored.
-Function values, as produced by compiled or tracked translations, are never called. If no translations are loaded,
-there are no keys.
+alphabetically. In the prefix tier, longer values come first. Function values, as produced by compiled or tracked
+translations, are never called. If no translations are loaded, there are no keys.
 
 Without a `TranslateService` in the injector, the Find line shows `(failed: TranslateService is not provided)`.
 
