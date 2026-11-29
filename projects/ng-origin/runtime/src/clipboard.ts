@@ -55,6 +55,9 @@ function copyWithTextarea(text: string, doc: Document, onError: (error: unknown)
     textarea.setSelectionRange(0, text.length);
     // execCommand is deprecated, but it is the only fallback without the Clipboard API.
     ok = doc.execCommand('copy');
+    if (!ok) {
+      onError(new Error("execCommand('copy') returned false"));
+    }
   } catch (error) {
     onError(error);
     ok = false;

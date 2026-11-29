@@ -90,4 +90,16 @@ describe('copyText', () => {
     expect(warn.mock.calls[0][0]).toBe('ng-origin: copy failed');
     expect(document.querySelector('textarea')).toBeNull();
   });
+
+  it('names both errors when execCommand returns false', async () => {
+    const denied = new Error('denied');
+    setClipboard({ writeText: () => Promise.reject(denied) });
+    document.execCommand = vi.fn(() => false);
+
+    expect(await copyText('x', document)).toBe(false);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('ng-origin: copy failed', {
+      clipboardError: denied,
+      fallbackError: new Error("execCommand('copy') returned false"),
+    });
+  });
 });
