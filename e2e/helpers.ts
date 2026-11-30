@@ -46,9 +46,13 @@ export async function waitForNgOrigin(page: Page): Promise<void> {
   await page.waitForFunction(() => 'ngOrigin' in window);
 }
 
-/** Returns the origin block that `ngOrigin.describe` produces for the first element matching `selector`. */
+/**
+ * Returns the origin block that `ngOrigin.describe` produces for the first element matching `selector`. Waits for the
+ * element too: a lazy route can render after the runtime is up.
+ */
 export async function describeBySelector(page: Page, selector: string): Promise<string> {
   await waitForNgOrigin(page);
+  await page.locator(selector).first().waitFor({ state: 'attached' });
   return page.evaluate((query) => {
     const element = document.querySelector(query);
     if (!element) {
