@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { TITLE_LOCKUP, end, title } from '../lib/cards.mjs';
+import { TITLE_LOCKUP, end, readLogo, title } from '../lib/cards.mjs';
 
 const LINE = 'Alt+Click any element. **Copy where it comes from.**';
 const svg = readFileSync(new URL('../../../../../docs/assets/brand/logo-horizontal-dark.svg', import.meta.url), 'utf8');
@@ -69,4 +69,20 @@ test('no prism colour is left on the cards', () => {
 
 test('the symbol ratio comes from the brand file, not from a constant', () => {
   assert.match(readFileSync(new URL('../lib/cards.mjs', import.meta.url), 'utf8'), /logo-horizontal-dark\.svg/);
+});
+
+test('the lockup box ends at the wordmark ink, not at a constant', () => {
+  const { box } = readLogo();
+  // the last glyph, n: translate x 657.97, drawn to x 1061 at scale 0.050781, plus the 8 unit margin
+  const inkRight = 657.97 + 1061 * 0.050781;
+  assert.ok(Math.abs(box.x + box.w - (inkRight + 8)) < 3, `right edge ${box.x + box.w}`);
+  assert.ok(box.x + box.w <= 1000, 'inside the file viewBox');
+  // a glyph at another scale moves the edge with it
+  const tmp = new URL('../zz-logo.svg', import.meta.url);
+  writeFileSync(tmp, svg.replaceAll('scale(0.050781 -0.050781)', 'scale(0.07 -0.07)'));
+  try {
+    assert.ok(readLogo(tmp).box.w > box.w + 20);
+  } finally {
+    rmSync(tmp);
+  }
 });

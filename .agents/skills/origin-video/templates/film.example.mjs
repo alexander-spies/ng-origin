@@ -224,8 +224,8 @@ export default {
       {
         id: 'title',
         kind: 'title',
-        dur: 5.6,
-        vo: { at: 2.9, text: 'Alt+Click any element. Copy where it comes from.' },
+        // 2.8 s: the lockup lands by 2.4 s, so the tagline is on screen only (the sonic logo is the title's sound)
+        dur: 2.8,
       },
       {
         id: 'annotate',

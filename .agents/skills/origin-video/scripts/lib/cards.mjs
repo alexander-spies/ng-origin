@@ -12,22 +12,36 @@ const LOGO = join(ROOT, 'docs/assets/brand/logo-horizontal-dark.svg');
 
 // The lockup as the brand file draws it: `mark` is the shield's inner markup in its own 512 box, placed by `at` and
 // `k` (translate and scale); `glyphs` are the nine letters' paths with their own transforms.
-function readLogo(file = LOGO) {
+// The furthest x a path reaches, in its own units (absolute M L H C commands; control points count, which only errs wide).
+const maxX = (d) => {
+  let m = -Infinity;
+  for (const [, cmd, args] of d.matchAll(/([MLHCZ])([^MLHCZ]*)/g)) {
+    const n = args.match(/-?[\d.]+/g)?.map(Number) ?? [];
+    if (cmd === 'H') m = Math.max(m, ...n);
+    else for (let i = 0; i < n.length; i += 2) m = Math.max(m, n[i]);
+  }
+  return m;
+};
+
+export function readLogo(file = LOGO) {
   const svg = readFileSync(file, 'utf8');
-  const g = svg.match(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)">([\s\S]*?)<\/g>/);
+  // the shield group ends at the `</g>` that the wordmark's first glyph follows
+  const g = svg.match(
+    /<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)">([\s\S]*?)<\/g>(?=\s*<path [^>]*transform=)/,
+  );
   if (!g) throw new Error(`${file}: no shield group`);
   const [, x, y, k, mark] = g;
   const glyphs = [
     ...svg.matchAll(
-      /<path d="[^"]+" transform="translate\(([\d.]+) [\d.]+\) scale\(0\.050781[^"]*" fill="#FFFFFF"\/>/g,
+      /<path d="([^"]+)" transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+) -?[\d.]+\)"[^>]*fill="#FFFFFF"\/>/g,
     ),
   ];
   if (glyphs.length !== 9) throw new Error(`${file}: expected nine wordmark glyphs, found ${glyphs.length}`);
   const side = 512 * Number(k); // the shield's box: the symbol is a square in its 512 box
   const x0 = Number(x) - 8,
     y0 = Number(y) - 8;
-  // the ink box: from the shield's left to the last glyph's right edge (its widest, n, runs to 1061 units), with a margin
-  const right = Number(glyphs.at(-1)[1]) + 1100 * 0.050781 + 8;
+  // the ink box: from the shield's left to the furthest glyph edge, each glyph placed by its own transform
+  const right = Math.max(...glyphs.map((m) => Number(m[2]) + maxX(m[1]) * Number(m[4]))) + 8;
   return {
     mark: mark.trim(),
     markAt: `translate(${x} ${y}) scale(${k})`,
