@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light;
+  --ngo-primary: #ff00c8;
+  --ngo-background: #ffffff;
+  --ngo-surface: #f6f4f8;
+  --ngo-text: #1a1a1a;
+  --ngo-text-muted: #625d69;
+  --ngo-accent: #2166b2;
+  --ngo-success: #16835d;
+  --ngo-error: #c6284b;
+  --ngo-outline-width: 2px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ngo-primary: #ff00c8;
+  --ngo-background: #0d1117;
+  --ngo-surface: #1a1a1a;
+  --ngo-text: #f5f2f7;
+  --ngo-text-muted: #a7a0b2;
+  --ngo-accent: #63b3ed;
+  --ngo-success: #36c28a;
+  --ngo-error: #ff6b81;
+}
