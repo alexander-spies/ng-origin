@@ -4,6 +4,9 @@ import { RouterOutlet } from '@angular/router';
 @Component({
   selector: 'tour-root',
   imports: [RouterOutlet],
-  template: '<router-outlet />',
+  templateUrl: './app.html',
+  styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  protected readonly nav = ['Dashboard', 'Invoices', 'Customers', 'Reports', 'Settings'];
+}

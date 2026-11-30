@@ -1,0 +1,91 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 196px;
+}
+
+.topbar__logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #334155;
+}
+
+.topbar__name {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.topbar__search {
+  flex: 1;
+  max-width: 420px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.topbar__avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #cbd5e1;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 220px;
+  padding: 16px 12px;
+  border-right: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.sidebar__item {
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: #475569;
+}
+
+.sidebar__item--active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.shell__main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}

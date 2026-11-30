@@ -3,8 +3,46 @@
   <a class="dashboard__link" routerLink="/dashboard">View all reports</a>
 </header>
 
-<section class="dashboard__grid">
+<section class="dashboard__row">
   <tour-widget title="Open invoices" value="12" note="3 are due this week" />
   <tour-widget title="Revenue this month" value="$48,200" note="Up 6% on last month" />
   <tour-widget title="New customers" value="27" note="9 from referrals" />
+</section>
+
+<section class="dashboard__row dashboard__row--lower">
+  <article class="panel">
+    <h3 class="panel__title">Revenue, last 12 weeks</h3>
+    <svg class="panel__chart" viewBox="0 0 600 220" preserveAspectRatio="none" role="img" aria-label="Revenue trend">
+      <g stroke="#e2e8f0" stroke-width="1" vector-effect="non-scaling-stroke">
+        <line vector-effect="non-scaling-stroke" x1="0" y1="20" x2="600" y2="20" />
+        <line vector-effect="non-scaling-stroke" x1="0" y1="80" x2="600" y2="80" />
+        <line vector-effect="non-scaling-stroke" x1="0" y1="140" x2="600" y2="140" />
+        <line vector-effect="non-scaling-stroke" x1="0" y1="200" x2="600" y2="200" />
+      </g>
+      <polyline
+        fill="none"
+        stroke="#2563eb"
+        stroke-width="3"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+        points="0,170 55,150 110,160 165,120 220,130 275,95 330,110 385,70 440,85 495,50 550,60 600,30"
+      />
+    </svg>
+  </article>
+
+  <article class="panel">
+    <h3 class="panel__title">Recent invoices</h3>
+    <ul class="panel__list">
+      @for (invoice of invoices; track invoice.id) {
+        <li class="panel__row">
+          <span class="panel__dot"></span>
+          <span class="panel__main">
+            <span class="panel__name">{{ invoice.customer }}</span>
+            <span class="panel__sub">{{ invoice.id }} &middot; {{ invoice.status }}</span>
+          </span>
+          <span class="panel__amount">{{ invoice.amount }}</span>
+        </li>
+      }
+    </ul>
+  </article>
 </section>

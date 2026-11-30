@@ -1,0 +1,17 @@
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="topbar__logo"></span>
+    <span class="topbar__name">Ledgerly</span>
+  </div>
+  <div class="topbar__search">Search invoices, customers&hellip;</div>
+  <span class="topbar__avatar">AM</span>
+</header>
+
+<div class="shell">
+  <nav class="sidebar" aria-label="Main">
+    @for (item of nav; track item) {
+      <span class="sidebar__item" [class.sidebar__item--active]="item === 'Dashboard'">{{ item }}</span>
+    }
+  </nav>
+  <main class="shell__main"><router-outlet /></main>
+</div>
