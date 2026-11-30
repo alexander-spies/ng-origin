@@ -26,11 +26,9 @@ export const BASE = `
 .fill{position:absolute;inset:0}
 .persp{position:absolute;inset:0;perspective:2200px}
 .cam{position:absolute;left:0;top:0;width:1920px;height:1080px}
-.win{--sans:'Inter Origin';--mono:'JBM Origin';--ngo-logo:url('assets/img/symbol.png');position:absolute;top:90px;left:240px;width:1440px;height:900px;overflow:hidden;border-radius:12px;
+.win{--sans:'Inter Origin';--mono:'JBM Origin';position:absolute;top:90px;left:240px;width:1440px;height:900px;overflow:hidden;border-radius:12px;
  box-shadow:0 40px 120px rgb(0 0 0 / 55%),0 0 0 1px rgb(245 242 247 / 10%)}
 .win *,.win *::before,.win *::after{transition:none!important;animation:none!important}
-.win .prism-header__sheen::after{transform:translateX(var(--sheen,-100%))!important}
-.win .prism-header__glow::after{opacity:var(--swell-o,0)!important;transform:scale(var(--swell-s,.9))!important}
 .scrim{position:absolute;right:0;bottom:0;left:0;height:324px;background:linear-gradient(to bottom,transparent,rgb(13 17 23 / 88%) 50%,rgb(13 17 23 / 94%))}
 .cap{position:absolute;top:930px;right:0;left:0;margin:0;font-size:52px;font-weight:700;line-height:1.1;text-align:center;letter-spacing:-.02em;color:${BRAND.text}}
 .cap .w{display:inline-block;white-space:pre}

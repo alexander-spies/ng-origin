@@ -1,9 +1,9 @@
-// Lifted styleguide states, made fit for a film: each build's CSS under its own scope class, no transitions or
+// Lifted states of the film app, made fit for a film: each build's CSS under its own scope class, no transitions or
 // animations (they run on the browser's clock, not the film's), and ids unique per window.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// .ngo / .ngo-body → .<scope> / .<scope>-body, so two styleguide builds can share one page; other .ngo-* classes stay.
+// .ngo / .ngo-body → .<scope> / .<scope>-body, so two app builds can share one page; other .ngo-* classes stay.
 export const rescope = (css, scope) =>
   scope === 'ngo' ? css : css.replace(/\.ngo-body\b/g, `.${scope}-body`).replace(/\.ngo(?![\w-])/g, `.${scope}`);
 
@@ -11,7 +11,7 @@ export const rescope = (css, scope) =>
 export const still = (css) => css.replace(/(?<=^|[;{\s])(transition|animation)(-[a-z-]+)?\s*:[^;}]*;?/g, '');
 
 // Several windows share one film: prefix every id and every reference to one. A url() may be quoted, and in an inline
-// style the quotes are &quot; (the styleguide writes its vision filters that way).
+// style the quotes are &quot; (the film app writes its vision filters that way).
 export const prefixIds = (html, wid) =>
   html
     .replace(/ id="([^"]+)"/g, ` id="${wid}-$1"`)

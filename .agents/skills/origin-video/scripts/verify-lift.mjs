@@ -1,6 +1,6 @@
 // Renders lifted states next to the real screenshots, so a lift is checked before it goes into a film.
 //   node verify-lift.mjs <out-dir> <css-file> <state> [<state> ...] [--size 390x844]
-// Writes <out-dir>/cmp-<state>.png: the real styleguide on the left, the lifted copy on the right. Read every one.
+// Writes <out-dir>/cmp-<state>.png: the real app on the left, the lifted copy on the right. Read every one.
 // The copy uses the film's own fonts (Inter and JetBrains Mono from ../assets/fonts, as --sans and --mono), nothing
 // from the network.
 /* global document -- page.evaluate runs in the browser */
@@ -18,7 +18,6 @@ const si = argv.indexOf('--size');
 const [W, H] = si < 0 ? [1440, 900] : argv[si + 1].split('x').map(Number);
 const [dir, cssFile, ...states] = si < 0 ? argv : argv.filter((_, i) => i !== si && i !== si + 1);
 const css = readFileSync(resolve(dir, cssFile), 'utf8');
-const logo = pathToFileURL(resolve(ROOT, 'docs/assets/brand/logo-symbol-512.png')).href;
 const fontDir = pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), '../assets/fonts')).href;
 const fonts =
   `@font-face{font-family:'Inter Origin';font-weight:100 900;src:url('${fontDir}/InterVariable.woff2') format('woff2')}` +
@@ -31,7 +30,7 @@ for (const s of states) {
   writeFileSync(
     file,
     `<!doctype html><html><head><meta charset="utf-8">` +
-      `<style>${fonts} html,body{margin:0;background:#333} #stage{--sans:'Inter Origin';--mono:'JBM Origin';--ngo-logo:url(${logo})}</style><style>${css}</style></head>` +
+      `<style>${fonts} html,body{margin:0;background:#333} #stage{--sans:'Inter Origin';--mono:'JBM Origin'}</style><style>${css}</style></head>` +
       `<body><div id="stage">${html}</div></body></html>`,
   );
   await page.goto(pathToFileURL(file).href);

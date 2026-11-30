@@ -101,7 +101,7 @@ const cursorHtml = (id) =>
   `        <div class="cur" id="${id}-cur"><div class="cur-z" id="${id}-curz"><div class="cur-p" id="${id}-curp">${CURSOR}</div></div></div>`;
 
 /**
- * The styleguide at work: lifted states in the film's window, a camera push, a cursor that clicks, cross-fades from
+ * The film app at work: lifted states in the film's window, a camera push, a cursor that clicks, cross-fades from
  * one state to the next, a highlight, the caption.
  * spec: { id, dur, wins: [ref, alt?][], cap, cam: { t, cx, cy, z, hold?, drift?: [dx, dy, dz] }[],
  *   cur?: { t, x, y }[], vis?: [in0, in1, out0?, out1?], clicks?: { t, x, y }[], his?: { name, box, at }[],
@@ -207,7 +207,7 @@ ${cursorHtml(id)}
       { opacity: 1, scale: 1, duration: 0.35, ease: 'expo.out' },
       h.at,
     );
-  // the first appearance of the styleguide: it builds from the top under a line of the spectrum
+  // the first appearance of the film app: it builds from the top under a line of the spectrum
   if (scan) {
     tl.ft(
       `#${id}-w0`,
@@ -218,7 +218,7 @@ ${cursorHtml(id)}
     tl.ft(`#${id}-scan`, { y: 0, opacity: 1 }, { y: 898, opacity: 1, duration: 1.0, ease: 'power2.inOut' }, 0.1);
     tl.ft(`#${id}-scan`, { opacity: 1 }, { opacity: 0, duration: 0.3, immediateRender: false }, 1.1);
   }
-  // the light across the styleguide's header
+  // the light across the app's header
   if (light)
     tl.ft(
       `#${id}-w0`,
@@ -256,12 +256,12 @@ const CODE_CSS = (fs, lh) => `
 `;
 
 /**
- * A code card on the left over a veil, the styleguide behind it: the card types one line, the window behind fades into
+ * A code card on the left over a veil, the film app behind it: the card types one line, the window behind fades into
  * the state that line makes (cause and effect in one picture). Without a veil where the window behind is light, and then
  * without the card's glow too, which would lie on the light window as a violet haze.
  * Lines stay verbatim and never wrap; a line too long for the card runs out under a fade on the right.
  * spec: { id, dur, file, src: string[], typedLine, t0, cap, win?: { states: [before, after], hide?, after?, cam? },
- *   veil = true, width = 832 }. A state is 'build/state' or [ref, alt] like an app beat's window. The styleguide always
+ *   veil = true, width = 832 }. A state is 'build/state' or [ref, alt] like an app beat's window. The film app always
  * shows the component, so `before` is usually the after state itself with `hide`: selectors (a lift mark,
  * '[data-v=field]') hidden in it. The window fades at `after`, by default 0.1 s after the line is typed.
  */

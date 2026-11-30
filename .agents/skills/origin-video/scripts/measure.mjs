@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BASE, FONTS } from './lib/look.mjs';
-import { ROOT, SKILL, SYMBOL, loadFilm, paths } from './lib/paths.mjs';
+import { ROOT, SKILL, loadFilm, paths } from './lib/paths.mjs';
 import { loadCss, loadState, missingCss } from './lib/states.mjs';
 
 export const missingMarks = (coords) =>
@@ -22,11 +22,8 @@ export const missingMarks = (coords) =>
 // `exists` gets 'build/state.html'; the caller resolves it against the film's lift dirs.
 export const unliftedStates = (marks, exists) => Object.keys(marks).filter((ref) => !exists(`${ref}.html`));
 
-// The page assets as file URLs: the fonts from the skill, the logo from the docs.
-const local = (css) =>
-  css
-    .replaceAll("url('assets/fonts/", `url('${pathToFileURL(join(SKILL, 'assets/fonts')).href}/`)
-    .replaceAll("url('assets/img/symbol.png')", `url('${pathToFileURL(SYMBOL).href}')`);
+// The page assets as file URLs: the fonts from the skill.
+const local = (css) => css.replaceAll("url('assets/fonts/", `url('${pathToFileURL(join(SKILL, 'assets/fonts')).href}/`);
 
 async function main(name) {
   const film = await loadFilm(name);

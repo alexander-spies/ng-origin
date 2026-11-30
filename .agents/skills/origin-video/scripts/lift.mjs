@@ -1,10 +1,10 @@
-// Lifts the DOM and the used CSS of styleguide states for a film (skill origin-video).
+// Lifts the DOM and the used CSS of states of the film app for a film (skill origin-video).
 //   node lift.mjs <config.json> <out-dir>
-// The config names the served styleguide (`base`), the CSS file to write (`cssName`) and the steps: `goto` a query,
+// The config names the served app (`base`), the CSS file to write (`cssName`) and the steps: `goto` a query,
 // `click` a selector, `clickText` a button's name, `fill` a selector with `text`, `press` a key, `hover` a selector,
 // `waitFor` a selector, `eval` code, `capture` a state (with `marks`, which put data-v hooks on elements for the camera
 // and the cursor; a mark with `text` needs the element's whole text to match). Writes <state>.html, real-<state>.png and <cssName> into <out-dir>.
-// One out dir per styleguide build: the _ngcontent ids differ between builds.
+// One out dir per app build: the _ngcontent ids differ between builds.
 /* global document, getComputedStyle, innerWidth, innerHeight, location, matchMedia, CSS, CSSStyleRule, CSSMediaRule, CSSSupportsRule, CSSLayerBlockRule, CSSKeyframesRule, CSSFontFaceRule, CSSImportRule, FileReader, NodeFilter -- page.evaluate runs in the browser */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -28,6 +28,8 @@ const ctx = await browser.newContext({
   deviceScaleFactor: 1,
   ...(config.touch ? { hasTouch: true, isMobile: true } : {}),
 });
+// ng-origin's own overlay stays out of the lift (the film draws it): the runtime reads this key before it boots.
+await ctx.addInitScript(() => localStorage.setItem('ng-origin', 'off'));
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
 page.on('console', (m) => {
@@ -415,7 +417,6 @@ for (const s of config.steps.filter((x) => x.capture)) {
         ? `${prop}: var(--sans, Inter, system-ui, sans-serif)`
         : m,
   );
-  h = h.replace(/url\(&quot;data:image\/svg\+xml,[^&]+&quot;\)/g, 'var(--ngo-logo)');
   h = h
     .replace(/(-?\d*\.?\d+)(?:d|s|l)?vh\b/g, (_, n) => px(n, VH))
     .replace(/(-?\d*\.?\d+)(?:d|s|l)?vw\b/g, (_, n) => px(n, VW));
