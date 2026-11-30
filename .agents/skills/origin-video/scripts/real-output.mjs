@@ -109,6 +109,10 @@ const run = async () => {
         archive.includes('Inside: UiButton <button ui-button> (ui-kit)'),
         'archive: `Inside: UiButton <button ui-button> (ui-kit)`',
       ],
+      [
+        !archive.includes('variant=secondary'),
+        'archive: no `variant=secondary` (the film starts the button as primary)',
+      ],
       [/Find:.*widget\.archive/.test(archive), 'archive: a `Find:` line with `widget.archive`'],
       [menuItem.includes('Rendered in: CDK overlay'), 'menuItem: `Rendered in: CDK overlay`'],
       [appended.includes('\n---\n'), 'appended: the `\\n---\\n` separator'],
