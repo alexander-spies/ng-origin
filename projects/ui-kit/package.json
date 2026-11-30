@@ -1,0 +1,13 @@
+{
+  "name": "ui-kit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A tiny button library: the film's stand-in for a company UI kit, so ng-origin sees a library component.",
+  "peerDependencies": {
+    "@angular/core": "^20.0.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

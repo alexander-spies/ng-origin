@@ -1,0 +1,13 @@
+/* Builds the ui-kit library for the film app. Built on demand: `npx ng build ui-kit`. */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/ui-kit",
+    "declaration": true,
+    "declarationMap": true,
+    "inlineSources": true,
+    "types": [],
+    "paths": {}
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  padding: 4px; /* a gutter, so the widget itself can be hovered apart from its card */
+}
+
+.widget__title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.widget__value {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 650;
+}
+
+.widget__note {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+
+.widget__menu-trigger {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e293b;
+  cursor: pointer;
+}

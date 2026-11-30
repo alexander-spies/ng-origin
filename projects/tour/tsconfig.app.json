@@ -1,0 +1,16 @@
+/* The film app. Built on demand against the built ng-origin and ui-kit: `npm run build:lib && npx ng build ui-kit && npx ng build tour -c development`. */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/tour",
+    "rootDir": ".",
+    "types": [],
+    "paths": {
+      "ng-origin": ["../../dist/ng-origin"],
+      "ng-origin/runtime": ["../../dist/ng-origin/runtime"],
+      "ui-kit": ["../../dist/ui-kit"]
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts"]
+}
