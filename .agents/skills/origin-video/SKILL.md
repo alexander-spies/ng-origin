@@ -47,11 +47,14 @@ The title and the end card only take their text from a film; the sonic logo is n
 
 - **Palette and type:** ground `#0D1117`, brand and highlight `#FF00C8`, dark surfaces `#1A1A1A`, text `#F5F2F7`,
   muted `#A7A0B2`; diffs use success `#36C28A` and error `#FF6B81`. Inter for words, JetBrains Mono for code, both
-  local (`assets/fonts/`, OFL). 1920×1080; the master has 60 fps, the web version 30. (The look code still carries
-  ng-prism's colours and fonts until it is re-skinned; the palette above is the target.)
-- **Title and end card, plain:** the shield lockup comes in, the letters one after another out of a soft blur; one shine
-  runs in a single sweep from the mark's left edge to the end of the name; then the tagline or the command. Nothing
-  moves on once it has landed. No light beam, no particles, no stars.
+  local (`assets/fonts/`, the full releases, OFL; families 'Inter Origin' and 'JBM Origin'). 1920×1080; the master has
+  60 fps, the web version 30. `look.mjs` holds it as `BRAND`. (The scene patterns in `beats.mjs` and `interstitials.mjs`
+  still carry some of ng-prism's glow colours until they are re-skinned.)
+- **Title and end card, plain:** the shield lockup (drawn from `docs/assets/brand/logo-horizontal-dark.svg` at build
+  time) comes in, the letters one after another out of a soft blur; one magenta shine runs in a single sweep from the
+  shield's left edge to the end of the name; then the tagline or the command (`npm i -D ng-origin`). Nothing moves on
+  once it has landed. `title({ fold: true })` opens with a 2 px magenta outline folding into the shield. No light beam,
+  no particles, no stars.
 - **The overlay as drawn in the film:** a 2 px `#FF00C8` outline, a label in 12 px mono, white on `#1A1A1A`, and a toast
   bottom right. They are drawn by film patterns at measured boxes; the real overlay lives in a shadow root and is not
   lifted. The text of labels and blocks comes from real output, never from imagination.

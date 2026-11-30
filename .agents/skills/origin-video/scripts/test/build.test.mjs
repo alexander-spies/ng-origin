@@ -5,8 +5,6 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { build, remoteRefs } from '../build.mjs';
 
-const word = { w: 960, h: 235, xs: [0, 118, 236, 300, 420, 500, 560, 660, 760] };
-
 function fixture({ music = null, css = '.ngv .x{color:red;transition:color .2s}', cssName = 'ui-video.css' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'build-'));
   mkdirSync(join(dir, 'lift/video'), { recursive: true });
@@ -45,7 +43,6 @@ function fixture({ music = null, css = '.ngv .x{color:red;transition:color .2s}'
     film,
     coords: {},
     voice: { logo: 3.42, beat: 2 },
-    words: { title: word, end: word },
     out,
     liftDir: (b) => join(dir, 'lift', b),
     voiceDir: join(dir, 'voice'),

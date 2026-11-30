@@ -47,8 +47,8 @@ const typedButton = (h) =>
 
 export default {
   kind: 'tour',
-  line: 'Your components, in **full spectrum.**',
-  command: 'ng add ng-origin',
+  line: 'Alt+Click any element. **Copy where it comes from.**',
+  command: 'npm i -D ng-origin',
   builds: { video: { scope: 'ngv', css: 'ui-video.css' }, test: { scope: 'ngo', css: 'ui-test.css' } },
   marks: {
     'video/btn': {
@@ -221,7 +221,12 @@ export default {
     const seg = box('api-before.seg');
 
     return [
-      { id: 'title', kind: 'title', dur: 5.6, vo: { at: 2.9, text: 'Your components, in full spectrum.' } },
+      {
+        id: 'title',
+        kind: 'title',
+        dur: 5.6,
+        vo: { at: 2.9, text: 'Alt+Click any element. Copy where it comes from.' },
+      },
       {
         id: 'annotate',
         kind: 'tourCode',

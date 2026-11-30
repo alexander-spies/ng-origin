@@ -1,22 +1,19 @@
 // Generates a film's HyperFrames project from its description, the measured marks and the voice.
 //   node build.mjs <film>
 // Reads .videos/reference/<film>/film.mjs, .videos/work/<film>/coords.json (measure.mjs) and voice.json (narrate.mjs),
-// measures the name's letters for the title and the end card, and writes .videos/work/<film>/project/: index.html (the
-// scenes back to back, voice, sound effects, music ducked under the voice), compositions/<scene>.html, and assets/ (GSAP,
-// fonts, logo, the lifted CSS, voice, music, sound effects). Everything the render needs is local; a lift that would
+// and writes .videos/work/<film>/project/: index.html (the scenes back to back, voice, sound effects, music ducked
+// under the voice), compositions/<scene>.html, and assets/ (GSAP, fonts, logo, the lifted CSS, voice, music, sound effects). Everything the render needs is local; a lift that would
 // load something from the network stops the build.
-/* global document -- page.evaluate runs in the browser */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { app, code, sceneCtx, tourCode } from './lib/beats.mjs';
 import { kinetic, slash, split } from './lib/interstitials.mjs';
 import { end, title } from './lib/cards.mjs';
 import { FONTS, n2 } from './lib/look.mjs';
 import { LEVELS, duck, layout } from './lib/mix.mjs';
-import { MODULES, ROOT, SKILL, SYMBOL, loadFilm, paths } from './lib/paths.mjs';
+import { MODULES, SKILL, SYMBOL, loadFilm, paths } from './lib/paths.mjs';
 import { loadCss, loadState, missingCss } from './lib/states.mjs';
 
 const SFX = join(MODULES, 'hyperframes/dist/skills/media-use/audio/assets/sfx');
@@ -24,8 +21,8 @@ const SFX = join(MODULES, 'hyperframes/dist/skills/media-use/audio/assets/sfx');
 const MUSIC_AT = 0.58;
 
 const KINDS = {
-  title: (s, c) => title({ id: s.id, dur: s.dur, line: c.film.line, word: c.words.title }),
-  end: (s, c) => end({ id: s.id, dur: s.dur, command: c.film.command, word: c.words.end }),
+  title: (s, c) => title({ id: s.id, dur: s.dur, line: c.film.line, fold: c.film.fold }),
+  end: (s, c) => end({ id: s.id, dur: s.dur, command: c.film.command, line: c.film.endLine }),
   app: (s, c) => app(s, c.ctx),
   code: (s, c) => code(s, c.ctx),
   tourCode: (s) => tourCode(s),
@@ -53,16 +50,16 @@ const probe = (file) =>
 
 /**
  * film: the description (with `scenes(ctx)`, `builds`, `music`, `line`, `command`); coords: coords.json; voice:
- * voice.json; words: { title, end } boxes of the name at 196 and 136 px; out: the project dir; liftDir(build),
+ * voice.json; out: the project dir; liftDir(build),
  * voiceDir, musicDir: where the inputs are. Writes only under `out` and returns { files }.
  */
-export function build({ film, coords, voice, words, out, liftDir, voiceDir, musicDir }) {
+export function build({ film, coords, voice, out, liftDir, voiceDir, musicDir }) {
   const scenes = film.scenes(sceneCtx(coords));
   const { total, scenes: placed, lines } = layout(scenes, voice);
   const lifted = { builds: film.builds, liftDir };
   const noCss = missingCss(lifted);
   if (noCss.length) throw new Error(noCss.join('\n'));
-  const c = { film, words, ctx: { state: (ref, wid) => loadState(lifted, ref, wid) } };
+  const c = { film, ctx: { state: (ref, wid) => loadState(lifted, ref, wid) } };
   for (const d of ['compositions', 'assets']) rmSync(join(out, d), { recursive: true, force: true });
   for (const d of [
     'compositions',
@@ -97,7 +94,8 @@ export function build({ film, coords, voice, words, out, liftDir, voiceDir, musi
 
   // assets
   copy(join(MODULES, 'gsap/dist/gsap.min.js'), 'assets/gsap.min.js');
-  for (const f of ['inter-var.woff2', 'jbmono-var.woff2']) copy(join(SKILL, 'assets/fonts', f), `assets/fonts/${f}`);
+  for (const f of ['InterVariable.woff2', 'JetBrainsMono[wght].woff2'])
+    copy(join(SKILL, 'assets/fonts', f), `assets/fonts/${f}`);
   copy(SYMBOL, 'assets/img/symbol.png');
   const sheets = Object.keys(film.builds);
   for (const b of sheets) write(`assets/ui-${b}.css`, loadCss(lifted, b));
@@ -145,7 +143,7 @@ ${sheets.map((b) => `    <link rel="stylesheet" href="assets/ui-${b}.css" />`).j
     <style>
 ${FONTS}
       * { box-sizing: border-box; }
-      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #080d19; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0D1117; }
       #root { position: relative; width: 1920px; height: 1080px; }
     </style>
   </head>
@@ -172,36 +170,6 @@ ${audio.join('\n')}
   return { files, total, scenes: placed, lines, sfx: sfx.length };
 }
 
-// The name's box and the left edge of each letter, at the title's and the end card's size, in the film's font.
-async function measureWords(work) {
-  const require = createRequire(join(ROOT, 'package.json'));
-  const { chromium } = require('playwright');
-  mkdirSync(work, { recursive: true });
-  const file = join(work, 'words.html');
-  const fonts = FONTS.replaceAll("url('assets/fonts/", `url('${pathToFileURL(join(SKILL, 'assets/fonts')).href}/`);
-  writeFileSync(file, `<!doctype html><style>${fonts} span{position:absolute;white-space:pre}</style><body></body>`);
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
-  await page.goto(pathToFileURL(file).href);
-  const words = await page.evaluate(async () => {
-    await document.fonts.load("700 100px 'Inter Prism'");
-    const box = (text, fs) => {
-      const s = document.createElement('span');
-      s.style.cssText = `font-family:'Inter Prism';font-size:${fs}px;font-weight:700;letter-spacing:-0.04em;line-height:1.2`;
-      s.textContent = text;
-      document.body.append(s);
-      const r = s.getBoundingClientRect();
-      s.remove();
-      return { w: r.width, h: r.height };
-    };
-    const word = 'ng-origin';
-    const at = (fs) => ({ ...box(word, fs), xs: [...word].map((_, i) => (i ? box(word.slice(0, i), fs).w : 0)) });
-    return { title: at(196), end: at(136) };
-  });
-  await browser.close();
-  return words;
-}
-
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const name = process.argv[2];
   if (!name) {
@@ -223,7 +191,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       film,
       coords: JSON.parse(readFileSync(p.coords, 'utf8')),
       voice: JSON.parse(readFileSync(p.voiceJson, 'utf8')),
-      words: await measureWords(p.work),
       out: p.project,
       liftDir: film.liftDir,
       voiceDir: p.voiceDir,

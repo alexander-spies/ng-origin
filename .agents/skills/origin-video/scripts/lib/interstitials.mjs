@@ -1,6 +1,6 @@
 // Short interstitials between beats (1.5–3 s, no voice line), in the brand look. Each returns { html, sfx }
 // like a beat. New patterns in the same style are welcome; these three come with the skill.
-import { GRAD, SPECTRUM, capHtml, esc, n2, words } from './look.mjs';
+import { BRAND, capHtml, esc, n2, words } from './look.mjs';
 import { sounds } from './beats.mjs';
 import { TL, caption, composition } from './timeline.mjs';
 
@@ -45,12 +45,12 @@ export function slash({ id, dur, chip, head }) {
   const style = `${HEAD_CSS(500)}
 .i-chiprow{position:absolute;left:0;right:0;top:${380 - CH / 2}px;height:${CH}px}
 .i-chip{position:absolute;left:${960 - CWD / 2}px;top:0;width:${CWD}px;height:${CH}px;box-sizing:border-box;padding:22px 40px 22px 100px;border-radius:20px;background:rgb(17 24 39);
- box-shadow:0 30px 80px rgb(0 0 0 / 50%),0 0 0 1px rgb(241 245 249 / 14%);font-family:'JBM Prism',monospace;font-size:46px;font-weight:500;line-height:1.2;color:#cbd5e1;white-space:nowrap}
+ box-shadow:0 30px 80px rgb(0 0 0 / 50%),0 0 0 1px rgb(241 245 249 / 14%);font-family:'JBM Origin',monospace;font-size:46px;font-weight:500;line-height:1.2;color:#cbd5e1;white-space:nowrap}
 .i-chip svg{position:absolute;left:38px;top:${CH / 2 - 24}px;width:40px;height:48px}
 .i-a{clip-path:polygon(0 0,100% 0,100% 38%,0 62%)}
 .i-b{clip-path:polygon(0 62%,100% 38%,100% 100%,0 100%)}
 .i-slashrow{position:absolute;left:${960 - CWD / 2 - 120}px;top:380px;width:${CWD + 240}px;height:0;rotate:${n2((-slant * 180) / Math.PI)}deg}
-.i-slash{position:absolute;left:0;top:-4px;width:100%;height:8px;border-radius:4px;background:${GRAD};box-shadow:0 0 18px #00cfea,0 0 46px #a20cf0;transform-origin:0 50%}
+.i-slash{position:absolute;left:0;top:-4px;width:100%;height:8px;border-radius:4px;background:${BRAND.magenta};box-shadow:0 0 18px #00cfea,0 0 46px #a20cf0;transform-origin:0 50%}
 `;
   const icon = `<svg viewBox="0 0 20 24"><path d="M2 1h11l5 5v17H2z" fill="none" stroke="#7c8aa5" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 1v5h5" fill="none" stroke="#7c8aa5" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   const body = `    <div class="ground"></div>
@@ -132,7 +132,7 @@ export function split({ id, dur, outs, cap, label = 'Save' }) {
     MW = Math.round((MH * 556) / 437);
   const ys = outs.map((_, i) => AY + (i - (outs.length - 1) / 2) * 118);
   const btn = (st) => `<span class="s-btn" style="${st}">${esc(label)}</span>`;
-  const color = (i) => SPECTRUM[Math.round((i * (SPECTRUM.length - 1)) / Math.max(1, outs.length - 1))];
+  const color = () => BRAND.magenta;
   const rays = outs
     .map((_, i) => {
       const dx = TX - AX,
@@ -220,7 +220,7 @@ export function kinetic({ id, dur, text }) {
     .filter(Boolean).length;
   const land = 0.25 + (n - 1) * 0.14 + 0.2;
   const style = `${HEAD_CSS(470)}
-.i-line{position:absolute;left:${960 - 360}px;top:${470 + 168}px;width:720px;height:3px;background:${GRAD};box-shadow:0 0 18px #00cfea,0 0 40px #244bff}
+.i-line{position:absolute;left:${960 - 360}px;top:${470 + 168}px;width:720px;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px #00cfea,0 0 40px #244bff}
 `;
   const body = `    <div class="ground"></div>
     <div class="fill" id="${id}-all" data-layout-allow-overflow>

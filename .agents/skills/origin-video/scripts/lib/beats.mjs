@@ -1,7 +1,7 @@
 // The beats between title and end card. Each takes its scene's spec and a context (`ctx.state(ref, wid)` returns a
 // lifted state's HTML for window `wid`) and returns { html, sfx }: the composition, and its sounds as
 // [file, at, volume, duration?] with `at` in scene time.
-import { CURSOR, GRAD, capHtml, esc, n2 } from './look.mjs';
+import { BRAND, CURSOR, capHtml, esc, n2 } from './look.mjs';
 import { TL, caption, composition } from './timeline.mjs';
 
 // JetBrains Mono advances 0.6 em per character.
@@ -132,7 +132,7 @@ export function app(spec, ctx) {
     )
     .join('\n');
   const scanHtml = scan
-    ? `        <div id="${id}-scan" style="position:absolute;left:228px;top:90px;width:1464px;height:4px;border-radius:2px;background:${GRAD};box-shadow:0 0 22px #00cfea,0 0 60px #244bff;opacity:0"></div>`
+    ? `        <div id="${id}-scan" style="position:absolute;left:228px;top:90px;width:1464px;height:4px;border-radius:2px;background:${BRAND.magenta};box-shadow:0 0 22px #00cfea,0 0 60px #244bff;opacity:0"></div>`
     : '';
   const body = `    <div class="ground"></div>
     <div class="persp"><div class="fill" id="${id}-enter" data-layout-ignore>
@@ -284,7 +284,7 @@ export function code(spec, ctx) {
 .k-veil{position:absolute;inset:0;background:linear-gradient(90deg,rgb(8 13 25 / 97%) 0%,rgb(8 13 25 / 90%) 44%,transparent 60%)}
 .k-glow{position:absolute;left:${84 + width / 2 - 560}px;top:${TOP + H / 2 - 340}px;width:1120px;height:680px;border-radius:50%;background:radial-gradient(closest-side,rgb(36 75 255 / 34%),rgb(162 12 240 / 18%) 55%,transparent);filter:blur(40px)}
 .k-card{position:absolute;left:84px;top:${TOP}px;width:${width}px;padding:22px 30px 26px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:rgb(13 19 42);
- box-shadow:0 30px 80px rgb(0 0 0 / 45%),0 0 0 1px rgb(241 245 249 / 12%),0 0 70px rgb(36 75 255 / 22%);font-family:'JBM Prism',monospace;transform-origin:0 50%}
+ box-shadow:0 30px 80px rgb(0 0 0 / 45%),0 0 0 1px rgb(241 245 249 / 12%),0 0 70px rgb(36 75 255 / 22%);font-family:'JBM Origin',monospace;transform-origin:0 50%}
 .k-fade{position:absolute;right:0;top:0;bottom:0;width:110px;background:linear-gradient(90deg,transparent,rgb(13 19 42))}
 ${hidden}
 `;
@@ -384,10 +384,10 @@ export function tourCode(spec) {
   const style = `${CODE_CSS(19, LH)}
 .t-glow{position:absolute;left:${960 - 700}px;top:${TOP + CARD_H / 2 - 380}px;width:1400px;height:760px;border-radius:50%;background:radial-gradient(closest-side,rgb(36 75 255 / 40%),rgb(162 12 240 / 22%) 55%,transparent);filter:blur(40px)}
 .t-card{position:absolute;left:${960 - CARD_W / 2}px;top:${TOP}px;width:${CARD_W}px;padding:22px 34px 26px;box-sizing:border-box;border-radius:18px;background:rgb(13 19 42);
- box-shadow:0 40px 100px rgb(0 0 0 / 50%),0 0 0 1px rgb(241 245 249 / 12%);font-family:'JBM Prism',monospace;transform-origin:50% 40%}
+ box-shadow:0 40px 100px rgb(0 0 0 / 50%),0 0 0 1px rgb(241 245 249 / 12%);font-family:'JBM Origin',monospace;transform-origin:50% 40%}
 .t-card .k-file{height:19px;font-size:16px;line-height:19px}
 .t-band{position:absolute;left:-14px;right:-14px;top:0;height:${TYPED * LH}px;border-radius:10px;background:rgb(7 139 250 / 14%);box-shadow:inset 0 0 0 1px rgb(0 207 234 / 30%),0 0 40px rgb(36 75 255 / 25%);opacity:0}
-.t-scan{position:absolute;left:-34px;right:-34px;top:0;height:3px;background:${GRAD};box-shadow:0 0 18px #00cfea,0 0 40px #244bff;opacity:0}
+.t-scan{position:absolute;left:-34px;right:-34px;top:0;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px #00cfea,0 0 40px #244bff;opacity:0}
 .t-scan::after{content:'';position:absolute;left:0;right:0;bottom:3px;height:120px;background:linear-gradient(to top,rgb(0 207 234 / 18%),transparent)}
 .t-card .k-code{overflow:visible}
 `;

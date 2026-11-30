@@ -65,7 +65,7 @@ async function main(name) {
     writeFileSync(
       file,
       `<!doctype html><html><head><meta charset="utf-8"><style>${local(FONTS + BASE)}${css[build]}
-            body{margin:0;width:1920px;height:1080px;background:#080d19}</style></head>
+            body{margin:0;width:1920px;height:1080px;background:#0D1117}</style></head>
             <body><div class="win">${loadState(film, ref, 'm')}</div></body></html>`,
     );
     await page.goto(pathToFileURL(file).href, { waitUntil: 'load' });

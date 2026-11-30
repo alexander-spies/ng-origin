@@ -21,8 +21,8 @@ const css = readFileSync(resolve(dir, cssFile), 'utf8');
 const logo = pathToFileURL(resolve(ROOT, 'docs/assets/brand/logo-symbol-512.png')).href;
 const fontDir = pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), '../assets/fonts')).href;
 const fonts =
-  `@font-face{font-family:'Inter Prism';font-weight:100 900;src:url('${fontDir}/inter-var.woff2') format('woff2')}` +
-  `@font-face{font-family:'JBM Prism';font-weight:100 800;src:url('${fontDir}/jbmono-var.woff2') format('woff2')}`;
+  `@font-face{font-family:'Inter Origin';font-weight:100 900;src:url('${fontDir}/InterVariable.woff2') format('woff2')}` +
+  `@font-face{font-family:'JBM Origin';font-weight:100 800;src:url('${fontDir}/JetBrainsMono[wght].woff2') format('woff2')}`;
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 for (const s of states) {
@@ -31,7 +31,7 @@ for (const s of states) {
   writeFileSync(
     file,
     `<!doctype html><html><head><meta charset="utf-8">` +
-      `<style>${fonts} html,body{margin:0;background:#333} #stage{--sans:'Inter Prism';--mono:'JBM Prism';--ngo-logo:url(${logo})}</style><style>${css}</style></head>` +
+      `<style>${fonts} html,body{margin:0;background:#333} #stage{--sans:'Inter Origin';--mono:'JBM Origin';--ngo-logo:url(${logo})}</style><style>${css}</style></head>` +
       `<body><div id="stage">${html}</div></body></html>`,
   );
   await page.goto(pathToFileURL(file).href);

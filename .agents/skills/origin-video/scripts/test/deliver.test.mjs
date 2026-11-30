@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clobbered, dropouts, posterArgs, targets, titleOf, webArgs, youtubeArgs } from '../deliver.mjs';
+import { TITLE_LOCKUP } from '../lib/cards.mjs';
 
 const has = (args, ...seq) => args.some((_, i) => seq.every((s, k) => args[i + k] === s));
 
@@ -60,7 +61,7 @@ test('youtube is 1440p60', () => {
 
 test('thumbnail and poster come from the lockup', () => {
   const t = posterArgs({ master: 'm.mp4', out: 't.png', width: 1280, height: 720 });
-  assert.ok(has(t, '-ss', '3.4'));
+  assert.ok(has(t, '-ss', String(TITLE_LOCKUP)));
   assert.ok(t.some((x) => x.includes('scale=1280:720')));
 });
 
