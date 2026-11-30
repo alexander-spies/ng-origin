@@ -1,6 +1,30 @@
-# ng-origin
+<h1>
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="https://raw.githubusercontent.com/alexander-spies/ng-origin/main/docs/assets/brand/banner-dark.svg"
+    />
+    <img
+      src="https://raw.githubusercontent.com/alexander-spies/ng-origin/main/docs/assets/brand/banner-light.svg"
+      alt="ng-origin"
+      width="640"
+    />
+  </picture>
+</h1>
 
 Alt+Click any element in an Angular dev app to copy where it comes from: route, component, file, library and search anchors. Dev-mode only.
+
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://raw.githubusercontent.com/alexander-spies/ng-origin/main/docs/assets/brand/how-it-works-dark.svg"
+  />
+  <img
+    src="https://raw.githubusercontent.com/alexander-spies/ng-origin/main/docs/assets/brand/how-it-works-light.svg"
+    alt="How it works: hold Alt to outline an element, Alt+Click to copy its origin block, paste it into your agent."
+    width="800"
+  />
+</picture>
 
 ## Install
 
