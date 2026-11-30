@@ -1,0 +1,16 @@
+{
+  "name": "origin-video",
+  "private": true,
+  "description": "Dependencies of the origin-video skill; the repo root installs none of them.",
+  "type": "module",
+  "dependencies": {
+    "gsap": "3.15.0",
+    "hyperframes": "0.9.2",
+    "three": "0.187.0"
+  },
+  "overrides": {
+    "hyperframes": {
+      "undici": "^7.30.1"
+    }
+  }
+}

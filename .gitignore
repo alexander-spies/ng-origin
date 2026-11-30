@@ -34,3 +34,7 @@ testem.log
 __screenshots__/
 .DS_Store
 Thumbs.db
+
+# Product film (origin-video skill)
+/.videos
+.agents/skills/origin-video/node_modules
