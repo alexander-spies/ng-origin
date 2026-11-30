@@ -2,6 +2,7 @@
 // lifted state's HTML for window `wid`) and returns { html, sfx }: the composition, and its sounds as
 // [file, at, volume, duration?] with `at` in scene time.
 import { BRAND, CURSOR, capHtml, esc, n2 } from './look.mjs';
+import { hoverTrack, overlayHtml, overlaySteps, toast } from './overlay.mjs';
 import { TL, caption, composition } from './timeline.mjs';
 
 // JetBrains Mono advances 0.6 em per character.
@@ -63,8 +64,8 @@ function camera(tl, id, cam, dur) {
   }
 }
 
-// whip in from the right, whip out to the left: one motion through every cut
-function whips(tl, s, sel, id, dur) {
+// whip in from the right, whip out to the left: one motion through every cut (`s` is a scene's sounds())
+export function whips(tl, s, sel, id, dur) {
   tl.ft(
     sel,
     { x: 300, filter: 'blur(18px)', opacity: 0.4 },
@@ -102,10 +103,13 @@ const cursorHtml = (id) =>
 
 /**
  * The film app at work: lifted states in the film's window, a camera push, a cursor that clicks, cross-fades from
- * one state to the next, a highlight, the caption.
+ * one state to the next, a highlight, ng-origin's overlay, the caption.
  * spec: { id, dur, wins: [ref, alt?][], cap, cam: { t, cx, cy, z, hold?, drift?: [dx, dy, dz] }[],
  *   cur?: { t, x, y }[], vis?: [in0, in1, out0?, out1?], clicks?: { t, x, y }[], his?: { name, box, at }[],
- *   fades?: { win, at }[], scan?: boolean, light?: [t0, t1], extra?: (tl, sfx) => void }
+ *   fades?: { win, at }[], scan?: boolean, light?: [t0, t1], extra?: (tl, sfx) => void,
+ *   overlay?: { hover: { t, mark, label }[], pick?: { t, mark } } }
+ * `overlay` draws the tool's outline and label over measured marks ('state.mark', looked up with `ctx.box`) at each
+ * hover step (`mark: null` hides it) and its toast at the pick; the labels are the real ones from real-output.json.
  */
 export function app(spec, ctx) {
   const {
@@ -122,9 +126,12 @@ export function app(spec, ctx) {
     scan,
     light,
     extra,
+    overlay,
   } = spec;
   const tl = new TL();
   const s = sounds();
+  if (overlay && !ctx.box) throw new Error(`scene '${id}': the overlay needs the measured marks (ctx.box)`);
+  const steps = overlay ? overlaySteps(overlay, ctx.box) : [];
   const hiHtml = his
     .map(
       ({ name, box: r }) =>
@@ -132,7 +139,7 @@ export function app(spec, ctx) {
     )
     .join('\n');
   const scanHtml = scan
-    ? `        <div id="${id}-scan" style="position:absolute;left:228px;top:90px;width:1464px;height:4px;border-radius:2px;background:${BRAND.magenta};box-shadow:0 0 22px #00cfea,0 0 60px #244bff;opacity:0"></div>`
+    ? `        <div id="${id}-scan" style="position:absolute;left:228px;top:90px;width:1464px;height:4px;border-radius:2px;background:${BRAND.magenta};box-shadow:0 0 18px rgb(255 0 200 / 55%);opacity:0"></div>`
     : '';
   const body = `    <div class="ground"></div>
     <div class="persp"><div class="fill" id="${id}-enter" data-layout-ignore>
@@ -140,6 +147,7 @@ export function app(spec, ctx) {
 ${windows(id, wins, ctx)}
 ${scanHtml}
 ${hiHtml}
+${overlay ? overlayHtml(id, steps) : ''}
 ${clicks.map((_, i) => `        <div class="rip" id="${id}-rip${i}" style="opacity:0"></div>`).join('\n')}
 ${cursorHtml(id)}
       </div>
@@ -200,6 +208,10 @@ ${cursorHtml(id)}
     s.add('click', c.t - 0.02, 0.6);
   });
   for (const f of fades) fadeWin(tl, id, f.win, f.at);
+  if (overlay) {
+    hoverTrack(tl, id, steps);
+    if (overlay.pick) toast(tl, id, overlay.pick.t);
+  }
   for (const h of his)
     tl.ft(
       `#${id}-${h.name}`,
@@ -207,7 +219,7 @@ ${cursorHtml(id)}
       { opacity: 1, scale: 1, duration: 0.35, ease: 'expo.out' },
       h.at,
     );
-  // the first appearance of the film app: it builds from the top under a line of the spectrum
+  // the first appearance of the film app: it builds from the top under a magenta line
   if (scan) {
     tl.ft(
       `#${id}-w0`,
@@ -233,7 +245,7 @@ ${cursorHtml(id)}
 }
 
 // ---------- code
-// strings green, keys cyan, decorators pink
+// strings in the success colour, keys muted, decorators magenta
 const hl = (line) =>
   line
     .split(/('[^']*')/)
@@ -247,18 +259,17 @@ const hl = (line) =>
     .join('');
 
 const CODE_CSS = (fs, lh) => `
-.k-file{margin:0 0 14px;height:18px;font-size:15px;line-height:18px;color:#7c8aa5}
-.k-code{position:relative;overflow:hidden;font-size:${fs}px;line-height:${lh}px;font-weight:500;color:#cbd5e1}
+.k-file{margin:0 0 14px;height:18px;font-size:15px;line-height:18px;color:${BRAND.muted}}
+.k-code{position:relative;overflow:hidden;font-size:${fs}px;line-height:${lh}px;font-weight:500;color:${BRAND.text}}
 .k-ln{position:relative;display:block;white-space:pre;overflow:hidden;height:${lh}px}
 .k-in{display:block;white-space:pre;overflow:hidden}
-.k-s{color:#86efac}.k-k{color:#67e8f9}.k-d{color:#e879f9}
-.k-caret{position:absolute;left:0;top:${(lh - 22) / 2}px;width:2px;height:22px;background:#f1f5f9;box-shadow:0 0 8px #00cfea,0 0 18px rgb(0 207 234 / 60%)}
+.k-s{color:${BRAND.ok}}.k-k{color:${BRAND.muted}}.k-d{color:${BRAND.magenta}}
+.k-caret{position:absolute;left:0;top:${(lh - 22) / 2}px;width:2px;height:22px;background:${BRAND.magenta};box-shadow:0 0 10px rgb(255 0 200 / 60%)}
 `;
 
 /**
  * A code card on the left over a veil, the film app behind it: the card types one line, the window behind fades into
- * the state that line makes (cause and effect in one picture). Without a veil where the window behind is light, and then
- * without the card's glow too, which would lie on the light window as a violet haze.
+ * the state that line makes (cause and effect in one picture). Without a veil where the window behind is light.
  * Lines stay verbatim and never wrap; a line too long for the card runs out under a fade on the right.
  * spec: { id, dur, file, src: string[], typedLine, t0, cap, win?: { states: [before, after], hide?, after?, cam? },
  *   veil = true, width = 832 }. A state is 'build/state' or [ref, alt] like an app beat's window. The film app always
@@ -281,11 +292,10 @@ export function code(spec, ctx) {
   const overflow = Math.max(...src.map((l) => l.length)) * cw > width - 60;
   const hidden = (win?.hide ?? []).map((sel) => `#${id}-w0 ${sel}{opacity:0!important}`).join('\n');
   const style = `${CODE_CSS(FS, LH)}
-.k-veil{position:absolute;inset:0;background:linear-gradient(90deg,rgb(8 13 25 / 97%) 0%,rgb(8 13 25 / 90%) 44%,transparent 60%)}
-.k-glow{position:absolute;left:${84 + width / 2 - 560}px;top:${TOP + H / 2 - 340}px;width:1120px;height:680px;border-radius:50%;background:radial-gradient(closest-side,rgb(36 75 255 / 34%),rgb(162 12 240 / 18%) 55%,transparent);filter:blur(40px)}
-.k-card{position:absolute;left:84px;top:${TOP}px;width:${width}px;padding:22px 30px 26px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:rgb(13 19 42);
- box-shadow:0 30px 80px rgb(0 0 0 / 45%),0 0 0 1px rgb(241 245 249 / 12%),0 0 70px rgb(36 75 255 / 22%);font-family:'JBM Origin',monospace;transform-origin:0 50%}
-.k-fade{position:absolute;right:0;top:0;bottom:0;width:110px;background:linear-gradient(90deg,transparent,rgb(13 19 42))}
+.k-veil{position:absolute;inset:0;background:linear-gradient(90deg,rgb(13 17 23 / 97%) 0%,rgb(13 17 23 / 90%) 44%,transparent 60%)}
+.k-card{position:absolute;left:84px;top:${TOP}px;width:${width}px;padding:22px 30px 26px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:${BRAND.surface};
+ box-shadow:0 30px 80px rgb(0 0 0 / 45%),0 0 0 1px rgb(245 242 247 / 12%);font-family:'JBM Origin',monospace;transform-origin:0 50%}
+.k-fade{position:absolute;right:0;top:0;bottom:0;width:110px;background:linear-gradient(90deg,transparent,${BRAND.surface})}
 ${hidden}
 `;
   const lines = src
@@ -306,12 +316,7 @@ ${
 }
 ${cursorHtml(id)}
       </div>
-      ${
-        veil
-          ? `<div class="k-veil"></div>
-      <div class="k-glow" id="${id}-glow"></div>`
-          : ''
-      }
+      ${veil ? '<div class="k-veil"></div>' : ''}
       <div class="k-card" id="${id}-card" data-layout-allow-overflow>
         <p class="k-file">${esc(file)}</p>
         <div class="k-code">${lines}<span class="k-caret" id="${id}-caret" style="opacity:0"></span>${overflow ? '<span class="k-fade"></span>' : ''}</div>
@@ -319,15 +324,13 @@ ${cursorHtml(id)}
     </div></div>
     ${capHtml(id, cap)}`;
   camera(tl, id, cam, dur);
-  // the card flies in with a slight tilt and settles; its glow follows
+  // the card flies in with a slight tilt and settles
   tl.ft(
     `#${id}-card`,
     { opacity: 0, rotationY: 22, x: -60, z: -180 },
     { opacity: 1, rotationY: 0, x: 0, z: 0, duration: 0.8, ease: 'expo.out' },
     0.1,
   );
-  if (veil)
-    tl.ft(`#${id}-glow`, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.0, ease: 'power2.out' }, 0.2);
   // the line types itself at 34 characters a second, the caret ahead of it
   const w0 = n2(indent * cw),
     w1 = n2(line.length * cw);
@@ -350,8 +353,8 @@ ${cursorHtml(id)}
 }
 
 /**
- * The tour's opening card: a 3D card in the middle types a whole block above the code it annotates, the block stays
- * marked, a scan line runs over the card as the scanner will.
+ * A 3D card in the middle types a whole block above the code it annotates, the block stays marked in magenta, a
+ * magenta line runs over the card.
  * spec: { id, dur, file, src: string[], typed: lines typed, t0, seconds: typing time, cap }
  */
 export function tourCode(spec) {
@@ -382,17 +385,14 @@ export function tourCode(spec) {
     )
     .join('');
   const style = `${CODE_CSS(19, LH)}
-.t-glow{position:absolute;left:${960 - 700}px;top:${TOP + CARD_H / 2 - 380}px;width:1400px;height:760px;border-radius:50%;background:radial-gradient(closest-side,rgb(36 75 255 / 40%),rgb(162 12 240 / 22%) 55%,transparent);filter:blur(40px)}
-.t-card{position:absolute;left:${960 - CARD_W / 2}px;top:${TOP}px;width:${CARD_W}px;padding:22px 34px 26px;box-sizing:border-box;border-radius:18px;background:rgb(13 19 42);
- box-shadow:0 40px 100px rgb(0 0 0 / 50%),0 0 0 1px rgb(241 245 249 / 12%);font-family:'JBM Origin',monospace;transform-origin:50% 40%}
+.t-card{position:absolute;left:${960 - CARD_W / 2}px;top:${TOP}px;width:${CARD_W}px;padding:22px 34px 26px;box-sizing:border-box;border-radius:18px;background:${BRAND.surface};
+ box-shadow:0 40px 100px rgb(0 0 0 / 50%),0 0 0 1px rgb(245 242 247 / 12%);font-family:'JBM Origin',monospace;transform-origin:50% 40%}
 .t-card .k-file{height:19px;font-size:16px;line-height:19px}
-.t-band{position:absolute;left:-14px;right:-14px;top:0;height:${TYPED * LH}px;border-radius:10px;background:rgb(7 139 250 / 14%);box-shadow:inset 0 0 0 1px rgb(0 207 234 / 30%),0 0 40px rgb(36 75 255 / 25%);opacity:0}
-.t-scan{position:absolute;left:-34px;right:-34px;top:0;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px #00cfea,0 0 40px #244bff;opacity:0}
-.t-scan::after{content:'';position:absolute;left:0;right:0;bottom:3px;height:120px;background:linear-gradient(to top,rgb(0 207 234 / 18%),transparent)}
+.t-band{position:absolute;left:-14px;right:-14px;top:0;height:${TYPED * LH}px;border-radius:10px;background:rgb(255 0 200 / 10%);box-shadow:inset 0 0 0 1px rgb(255 0 200 / 35%);opacity:0}
+.t-scan{position:absolute;left:-34px;right:-34px;top:0;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px rgb(255 0 200 / 55%);opacity:0}
 .t-card .k-code{overflow:visible}
 `;
   const body = `    <div class="ground"></div>
-    <div class="t-glow" id="${id}-glow"></div>
     <div class="persp"><div class="t-card" id="${id}-card" data-layout-allow-overflow>
       <p class="k-file">${esc(file)}</p>
       <div class="k-code"><div class="t-band" id="${id}-band"></div>${lines}<span class="k-caret" id="${id}-caret" style="opacity:0"></span>
@@ -408,7 +408,6 @@ export function tourCode(spec) {
     { opacity: 1, rotationX: 0, rotationY: 0, z: 0, y: 0, duration: 1.0, ease: 'expo.out' },
     0.12,
   );
-  tl.ft(`#${id}-glow`, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.2, ease: 'power2.out' }, 0.2);
   caption(tl, id, 0.35);
   // each line opens when its first key lands, then its characters appear one by one
   typed.forEach((l, i) => {
@@ -455,7 +454,6 @@ export function tourCode(spec) {
   );
   tl.ft(`#${id}-cap`, { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, dur - 0.35);
   tl.ft(`#${id}-scrim`, { opacity: 1 }, { opacity: 0, duration: 0.25, immediateRender: false }, dur - 0.35);
-  tl.ft(`#${id}-glow`, { opacity: 1 }, { opacity: 0, duration: 0.4, immediateRender: false }, dur - 0.4);
   for (let t = T0; t < TEND; t += 1.5) s.add('typing', t, 0.32, Math.min(1.5, TEND - t));
   s.add('whoosh-short', SCAN, 0.25);
   s.add('whoosh', dur - 0.4, 0.4);

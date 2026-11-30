@@ -36,7 +36,8 @@ export const caption = (tl, id, at) => {
   );
 };
 
-export const composition = ({ id, dur, style = '', body, tl }) => `<template>
+// `module`: an optional ES module script after the timeline (a scene that draws itself, such as the exploded view).
+export const composition = ({ id, dur, style = '', body, tl, module }) => `<template>
   <style>${FONTS}${BASE}${style}</style>
   <div id="root" data-composition-id="${id}" data-width="1920" data-height="1080" data-duration="${n2(dur)}">
 ${body}
@@ -48,6 +49,6 @@ ${body}
     window.__timelines = window.__timelines || {};
     window.__timelines["${id}"] = tl;
   })();
-  </script>
+  </script>${module ? `\n  <script type="module">\n${module}\n  </script>` : ''}
 </template>
 `;

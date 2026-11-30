@@ -1,8 +1,16 @@
 // Short interstitials between beats (1.5–3 s, no voice line), in the brand look. Each returns { html, sfx }
 // like a beat. New patterns in the same style are welcome; these three come with the skill.
+import { readFileSync } from 'node:fs';
 import { BRAND, capHtml, esc, n2, words } from './look.mjs';
 import { sounds } from './beats.mjs';
+import { SYMBOL } from './paths.mjs';
 import { TL, caption, composition } from './timeline.mjs';
+
+// The brand symbol as split shows it (assets/img/symbol.png): its width over its height, read from the PNG's header.
+const symbolAspect = (file = SYMBOL) => {
+  const png = readFileSync(file);
+  return png.readUInt32BE(16) / png.readUInt32BE(20);
+};
 
 const whipIn = (tl, sel) =>
   tl.ft(sel, { x: 300, filter: 'blur(18px)' }, { x: 0, filter: 'blur(0px)', duration: 0.3, ease: 'power3.out' }, 0);
@@ -34,8 +42,8 @@ const HEAD_CSS = (top) => `
 `;
 
 /**
- * A file chip cut in half by a slash of the spectrum, then a line slams in. spec: { id, dur, chip, head }
- * (`head` with its **closing part** in the gradient, e.g. 'No **story files.**').
+ * A file chip cut in half by a magenta slash, then a line slams in. spec: { id, dur, chip, head }
+ * (`head` with its **closing part** in magenta, e.g. 'No **story files.**').
  */
 export function slash({ id, dur, chip, head }) {
   const s = sounds();
@@ -44,15 +52,15 @@ export function slash({ id, dur, chip, head }) {
   const slant = Math.atan(((0.62 - 0.38) * CH) / CWD);
   const style = `${HEAD_CSS(500)}
 .i-chiprow{position:absolute;left:0;right:0;top:${380 - CH / 2}px;height:${CH}px}
-.i-chip{position:absolute;left:${960 - CWD / 2}px;top:0;width:${CWD}px;height:${CH}px;box-sizing:border-box;padding:22px 40px 22px 100px;border-radius:20px;background:rgb(17 24 39);
- box-shadow:0 30px 80px rgb(0 0 0 / 50%),0 0 0 1px rgb(241 245 249 / 14%);font-family:'JBM Origin',monospace;font-size:46px;font-weight:500;line-height:1.2;color:#cbd5e1;white-space:nowrap}
+.i-chip{position:absolute;left:${960 - CWD / 2}px;top:0;width:${CWD}px;height:${CH}px;box-sizing:border-box;padding:22px 40px 22px 100px;border-radius:20px;background:${BRAND.surface};
+ box-shadow:0 30px 80px rgb(0 0 0 / 50%),0 0 0 1px rgb(245 242 247 / 14%);font-family:'JBM Origin',monospace;font-size:46px;font-weight:500;line-height:1.2;color:${BRAND.text};white-space:nowrap}
 .i-chip svg{position:absolute;left:38px;top:${CH / 2 - 24}px;width:40px;height:48px}
 .i-a{clip-path:polygon(0 0,100% 0,100% 38%,0 62%)}
 .i-b{clip-path:polygon(0 62%,100% 38%,100% 100%,0 100%)}
 .i-slashrow{position:absolute;left:${960 - CWD / 2 - 120}px;top:380px;width:${CWD + 240}px;height:0;rotate:${n2((-slant * 180) / Math.PI)}deg}
-.i-slash{position:absolute;left:0;top:-4px;width:100%;height:8px;border-radius:4px;background:${BRAND.magenta};box-shadow:0 0 18px #00cfea,0 0 46px #a20cf0;transform-origin:0 50%}
+.i-slash{position:absolute;left:0;top:-4px;width:100%;height:8px;border-radius:4px;background:${BRAND.magenta};box-shadow:0 0 18px rgb(255 0 200 / 55%);transform-origin:0 50%}
 `;
-  const icon = `<svg viewBox="0 0 20 24"><path d="M2 1h11l5 5v17H2z" fill="none" stroke="#7c8aa5" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 1v5h5" fill="none" stroke="#7c8aa5" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  const icon = `<svg viewBox="0 0 20 24"><path d="M2 1h11l5 5v17H2z" fill="none" stroke="${BRAND.muted}" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 1v5h5" fill="none" stroke="${BRAND.muted}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   const body = `    <div class="ground"></div>
     <div class="fill" id="${id}-all" data-layout-allow-overflow>
       <div class="i-chiprow">
@@ -119,9 +127,8 @@ export function slash({ id, dur, chip, head }) {
 }
 
 /**
- * One component flies into the prism; out come its variants and states on rays of the spectrum, with their real
- * values from the lifted CSS. spec: { id, dur, outs: [label, css][], cap, label = 'Save' } (outs[0] is the one that
- * flies in).
+ * One component flies into the brand symbol; out come its variants and states on magenta rays, with their real values
+ * from the lifted CSS. spec: { id, dur, outs: [label, css][], cap, label = 'Save' } (outs[0] is the one that flies in).
  */
 export function split({ id, dur, outs, cap, label = 'Save' }) {
   const s = sounds();
@@ -129,34 +136,33 @@ export function split({ id, dur, outs, cap, label = 'Save' }) {
     AY = 470,
     TX = 1260;
   const MH = 170,
-    MW = Math.round((MH * 556) / 437);
+    MW = Math.round(MH * symbolAspect());
   const ys = outs.map((_, i) => AY + (i - (outs.length - 1) / 2) * 118);
   const btn = (st) => `<span class="s-btn" style="${st}">${esc(label)}</span>`;
-  const color = () => BRAND.magenta;
+  const c = BRAND.magenta;
   const rays = outs
     .map((_, i) => {
       const dx = TX - AX,
         dy = ys[i] - AY;
-      const c = color(i);
       return `<i class="s-ray" id="${id}-r${i}" style="width:${n2(Math.hypot(dx, dy))}px;rotate:${n2((Math.atan2(dy, dx) * 180) / Math.PI)}deg;background:linear-gradient(90deg,${c},${c} 60%,transparent);box-shadow:0 0 14px ${c}"></i>`;
     })
     .join('');
   const outHtml = outs
     .map(
       ([name, st], i) =>
-        `<div class="s-out" id="${id}-o${i}" style="left:${TX}px;top:${ys[i]}px">${btn(st)}<span class="s-lbl" id="${id}-l${i}" style="color:${color(i)}">${esc(name)}</span></div>`,
+        `<div class="s-out" id="${id}-o${i}" style="left:${TX}px;top:${ys[i]}px">${btn(st)}<span class="s-lbl" id="${id}-l${i}" style="color:${c}">${esc(name)}</span></div>`,
     )
     .join('');
   const style = `
 .s-btn{display:inline-block;padding:20px 40px;border:2px solid transparent;border-radius:16px;font-size:30px;font-weight:500;line-height:1;white-space:nowrap}
 .s-in{position:absolute;left:0;top:${AY}px;width:0;height:0}
 .s-in .s-btn{position:absolute;left:-90px;top:-36px}
-.s-trail{position:absolute;left:${-AX}px;top:-3px;width:${AX}px;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,#fff);box-shadow:0 0 16px #fff,0 0 40px rgb(160 230 255 / 70%);transform-origin:100% 50%}
+.s-trail{position:absolute;left:${-AX}px;top:-3px;width:${AX}px;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,${BRAND.text});transform-origin:100% 50%}
 .s-mark{position:absolute;left:${AX - MW / 2}px;top:${AY - MH / 2}px;width:${MW}px;height:${MH}px}
 .s-mark img{width:100%;height:100%}
 .s-rays{position:absolute;left:${AX}px;top:${AY}px;width:0;height:0}
 .s-ray{position:absolute;left:0;top:-1.5px;height:3px;transform-origin:0 50%;display:block}
-.s-flash{position:absolute;left:${AX - 300}px;top:${AY - 300}px;width:600px;height:600px;border-radius:50%;background:radial-gradient(closest-side,#fff,rgb(190 240 255 / 60%) 35%,transparent);mix-blend-mode:screen}
+.s-flash{position:absolute;left:${AX - 160}px;top:${AY - 160}px;width:320px;height:320px;border-radius:50%;background:${BRAND.text};filter:blur(70px);mix-blend-mode:screen}
 .s-out{position:absolute;width:0;height:0}
 .s-out .s-btn{position:absolute;left:-50px;top:-36px}
 .s-lbl{position:absolute;left:140px;top:-26px;font-size:40px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
@@ -209,8 +215,8 @@ export function split({ id, dur, outs, cap, label = 'Save' }) {
 }
 
 /**
- * A short line, its words slamming in one after the other. spec: { id, dur, text } (`text` with its **closing part**
- * in the gradient).
+ * A short line, its words slamming in one after the other, a magenta line under it. spec: { id, dur, text } (`text`
+ * with its **closing part** in magenta).
  */
 export function kinetic({ id, dur, text }) {
   const s = sounds();
@@ -220,7 +226,7 @@ export function kinetic({ id, dur, text }) {
     .filter(Boolean).length;
   const land = 0.25 + (n - 1) * 0.14 + 0.2;
   const style = `${HEAD_CSS(470)}
-.i-line{position:absolute;left:${960 - 360}px;top:${470 + 168}px;width:720px;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px #00cfea,0 0 40px #244bff}
+.i-line{position:absolute;left:${960 - 360}px;top:${470 + 168}px;width:720px;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px rgb(255 0 200 / 55%)}
 `;
   const body = `    <div class="ground"></div>
     <div class="fill" id="${id}-all" data-layout-allow-overflow>

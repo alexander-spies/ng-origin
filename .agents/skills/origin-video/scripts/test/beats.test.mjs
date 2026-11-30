@@ -106,12 +106,47 @@ test('code types its line at 34 cps', () => {
   assert.match(html, /id="c-w1" class="win"[^>]*opacity:0/);
 });
 
-test('code keeps its glow off a light window', () => {
+test('code veils the window behind on the left only when asked', () => {
   const card = (veil) =>
     code({ id: 'c', dur: 7, file: 'f.ts', src: ['x'], typedLine: 0, t0: 1, cap: 'x', veil }, ctx).html;
-  assert.match(card(true), /class="k-glow"/);
-  assert.doesNotMatch(card(false), /class="k-glow"/);
-  assert.doesNotMatch(card(false), /#c-glow/);
+  assert.match(card(true), /class="k-veil"/);
+  assert.doesNotMatch(card(false), /class="k-veil"/);
+});
+
+// ng-prism's look: its blues and violets, the dark-blue veil and surfaces, glows of radial gradients
+const PRISM =
+  /#078bfa|#00cfea|#244bff|#a20cf0|#080d19|#7c8aa5|#cbd5e1|#f1f5f9|#86efac|#67e8f9|#e879f9|rgb\((36 75 255|0 207 234|162 12 240|7 139 250|8 13 25|13 19 42|17 24 39|241 245 249|160 230 255|190 240 255)|radial-gradient/i;
+
+test('no prism colour or glow is left in the beats and interstitials', () => {
+  const scenes = [
+    app(
+      {
+        id: 'a',
+        dur: 6,
+        wins: [['video/btn']],
+        cap: 'x',
+        cam: [{ t: 0, cx: 960, cy: 540, z: 1 }],
+        scan: true,
+      },
+      ctx,
+    ),
+    code(
+      { id: 'c', dur: 7, file: 'f.ts', src: ["a: 'b'", '@C()', 'x'.repeat(90)], typedLine: 0, t0: 1, cap: 'x' },
+      ctx,
+    ),
+    tourCode({ id: 't', dur: 10, file: 'f.ts', src: ['a', 'b'], typed: 1, t0: 1.4, seconds: 1, cap: 'x' }),
+    slash({ id: 's1', dur: 1.9, chip: 'button.stories.ts', head: 'No **story files.**' }),
+    split({ id: 's2', dur: 2.7, outs: [['Primary', 'color:#fff']], cap: 'x' }),
+    kinetic({ id: 's3', dur: 2, text: 'Fast. **Really fast.**' }),
+  ];
+  for (const { html } of scenes) assert.doesNotMatch(html, PRISM, html.match(/data-composition-id="([^"]+)"/)[1]);
+});
+
+test("split draws the symbol at the brand file's own aspect, not at prism's", () => {
+  const { html } = split({ id: 's2', dur: 2.7, outs: [['Primary', 'color:#fff']], cap: 'x' });
+  const [, w, h] = html.match(/\.s-mark\{[^}]*width:([\d.]+)px;height:([\d.]+)px/);
+  // logo-symbol-512.png is 512 x 512
+  assert.equal(Number(w), Number(h));
 });
 
 test('tourCode types its block', () => {

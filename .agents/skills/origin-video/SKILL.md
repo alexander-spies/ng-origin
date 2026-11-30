@@ -25,14 +25,14 @@ There is one film, the **tour**: `<film>` is `tour`, its sources are in `.videos
 
 ## The film's shape
 
-| Scene                | Kind                        | Length   | Per film                                              |
-| -------------------- | --------------------------- | -------- | ----------------------------------------------------- |
-| hook                 | `app`                       | ~3 s     | the picture alone, no title before it                 |
-| title                | `title`                     | ~2.5 s   | the tagline and the sonic logo                        |
-| beats                | `app`, `code`, `tourCode`   | 5–10 s   | pick, exploded view, the block, paste, more, dev mode |
-| 1–2 interstitials    | `slash`, `split`, `kinetic` | 1.5–3 s  | text and objects; no voice line                       |
-| end                  | `end`                       | 5.5 s    | `command` and its voice line                          |
-| music, sound effects | `film.music`, automatic     | the film | the track and where it comes in                       |
+| Scene                | Kind                                             | Length   | Per film                                              |
+| -------------------- | ------------------------------------------------ | -------- | ----------------------------------------------------- |
+| hook                 | `app`                                            | ~3 s     | the picture alone, no title before it                 |
+| title                | `title`                                          | ~2.5 s   | the tagline and the sonic logo                        |
+| beats                | `app`, `explode`, `code`, `terminal`, `tourCode` | 5–10 s   | pick, exploded view, the block, paste, more, dev mode |
+| 1–2 interstitials    | `slash`, `split`, `kinetic`                      | 1.5–3 s  | text and objects; no voice line                       |
+| end                  | `end`                                            | 5.5 s    | `command` and its voice line                          |
+| music, sound effects | `film.music`, automatic                          | the film | the track and where it comes in                       |
 
 The story, from the film's design: **1** hook (the outline gliding over a real-looking app, Alt held), **2** title,
 **3** pick (Alt+Click, the toast `ng-origin: copied`), **4** exploded view (the picked element's layers in depth, a ray
@@ -48,16 +48,21 @@ The title and the end card only take their text from a film; the sonic logo is n
 - **Palette and type:** ground `#0D1117`, brand and highlight `#FF00C8`, dark surfaces `#1A1A1A`, text `#F5F2F7`,
   muted `#A7A0B2`; diffs use success `#36C28A` and error `#FF6B81`. Inter for words, JetBrains Mono for code, both
   local (`assets/fonts/`, the full releases, OFL; families 'Inter Origin' and 'JBM Origin'). 1920×1080; the master has
-  60 fps, the web version 30. `look.mjs` holds it as `BRAND`. (The scene patterns in `beats.mjs` and `interstitials.mjs`
-  still carry some of ng-prism's glow colours until they are re-skinned.)
+  60 fps, the web version 30. `look.mjs` holds it as `BRAND`, and the window's place on the stage as `WIN`. Every
+  pattern paints in these colours only: no gradients of several colours, no spectrum.
 - **Title and end card, plain:** the shield lockup (drawn from `docs/assets/brand/logo-horizontal-dark.svg` at build
   time) comes in, the letters one after another out of a soft blur; one magenta shine runs in a single sweep from the
   shield's left edge to the end of the name; then the tagline or the command (`npm i -D ng-origin`). Nothing moves on
   once it has landed. `title({ fold: true })` opens with a 2 px magenta outline folding into the shield. No light beam,
   no particles, no stars.
-- **The overlay as drawn in the film:** a 2 px `#FF00C8` outline, a label in 12 px mono, white on `#1A1A1A`, and a toast
-  bottom right. They are drawn by film patterns at measured boxes; the real overlay lives in a shadow root and is not
-  lifted. The text of labels and blocks comes from real output, never from imagination.
+- **The overlay as drawn in the film:** the real overlay lives in a shadow root and is not lifted, so `lib/overlay.mjs`
+  draws it at measured boxes with the look and placement of `projects/ng-origin/runtime/src/overlay/overlay.ts`: a 2 px
+  `#FF00C8` outline 2 px outside the element; a label in `12px/16px monospace`, white on `#1A1A1A`, padding `2px 6px`,
+  at the outline's left with its bottom 4 px above the element (under it when the element is within 24 px of the
+  window's top; never left of the window; like the tool, it runs off the window's right edge rather than flip); the
+  toast `ng-origin: copied` 16 px from the window's bottom right for 2 s. The outline jumps from mark to mark as the real
+  one follows the pointer. The text of labels and blocks comes from real output (`real-output.json`), never from
+  imagination. The toast sits low in the window: frame the pick so it stays above the caption band.
 - **Captions:** one line, at most ~45 characters not counting the `**` markers, a full stop, one `**…**` part in the
   highlight colour that closes the line, full stop included. Lower third on a scrim, word by word with a blur, in at
   0.3 s. One developer showing another: no superlatives, no emojis.
@@ -70,10 +75,18 @@ The title and the end card only take their text from a film; the sonic logo is n
 - **Clicks:** the cursor presses in, a ring widens at the point, and the lifted before state cross-fades into the after
   state 0.04 s later. The cursor lives in camera space, counter-scaled so it keeps its size.
 - **Code and terminal cards:** the file name on top, a contiguous slice of the file's lines **verbatim**, one line typed
-  at 34 cps with a glowing caret. A terminal shows its output verbatim too. The terminal is neutral: no vendor name,
-  colours or logo.
+  at 34 cps with a magenta caret. The terminal (`lib/terminal.mjs`) is neutral: no vendor name, colours or logo, only
+  the palette. The instruction types after a plain `>`, the pasted block shows as `[Pasted text: N lines]`, then the
+  agent's lines (`Read <file>`, `Update <file>`, no search step) and a two-line diff of the edited line, before in the
+  error colour and after in the success colour, exactly as the file has it.
+- **Exploded view:** `lib/explode.mjs` is the motion of the prototype the maintainer approved: the picked element's
+  layers come apart in depth as silhouettes of the film app (generated plates; they may tilt), each with its line of the
+  block in a label column, a magenta ray runs from the element back through them, the wrapper and the library dim, the
+  component that declares the element lights up, and the camera dives along the ray onto the `Template` line. three.js
+  inside HyperFrames: `pose(t)` is a pure function of time, drawn only in the `hf-seek` listener, with fonts and
+  textures behind `window.__hf.buildReady`; `build.mjs` copies the skill's own three.js into `assets/`.
 - **Interstitials:** 1–2 per film, 1.5–3 s, between two beats whose content they bridge, without a voice line. A
-  `kinetic` line holds about 20 characters on one line. Claude proposes them with the beats; the maintainer approves them
+  `kinetic` line holds about 20 characters on one line. The agent proposes them with the beats; the maintainer approves them
   with the voice lines.
 - **Sound:** CC0 music under the voice, ducked while it speaks; sound effects from HyperFrames' library come with the
   beats.
@@ -126,16 +139,18 @@ root (`S=.agents/skills/origin-video/scripts`).
      `mid(box, dx, dy)` its centre; times inside a scene are scene time. Every scene has `id`, `kind`, `dur` and
      optionally `vo: { at, text, seed?, sub? }`:
 
-   | `kind`     | Fields                                                                                                                                                                                                                                                                                                                             |
-   | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `title`    | `dur`, the title's voice line                                                                                                                                                                                                                                                                                                      |
-   | `end`      | `dur: 5.5`, `vo: { at: 1.55, text: … }`                                                                                                                                                                                                                                                                                            |
-   | `app`      | `wins: [['build/state', alt?]…]` (a window per state; `alt` is HTML or a function that changes the lifted HTML), `cap`, `cam: [{ t, cx, cy, z, hold?, drift? }]`, `cur: [{ t, x, y }]`, `vis: [in0, in1, out0?, out1?]`, `clicks`, `fades: [{ win, at }]`, `his: [{ name, box, at }]`, `scan`, `light: [t0, t1]`, `extra(tl, sfx)` |
-   | `code`     | `file`, `src` (lines, verbatim), `typedLine`, `t0`, `cap`, `win: { states: [before, after], hide?, after?, cam? }`, `veil`, `width`                                                                                                                                                                                                |
-   | `tourCode` | `file`, `src`, `typed` (lines), `t0`, `seconds`, `cap`                                                                                                                                                                                                                                                                             |
-   | `slash`    | `chip` (a file name), `head` (`'No **story files.**'`)                                                                                                                                                                                                                                                                             |
-   | `split`    | `outs: [[label, css]…]` (real values from the lifted CSS), `cap`, `label`                                                                                                                                                                                                                                                          |
-   | `kinetic`  | `text` (`'Fast. **Really fast.**'`)                                                                                                                                                                                                                                                                                                |
+   | `kind`     | Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+   | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `title`    | `dur`, the title's voice line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+   | `end`      | `dur: 5.5`, `vo: { at: 1.55, text: … }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+   | `app`      | `wins: [['build/state', alt?]…]` (a window per state; `alt` is HTML or a function that changes the lifted HTML), `cap`, `cam: [{ t, cx, cy, z, hold?, drift? }]`, `cur: [{ t, x, y }]`, `vis: [in0, in1, out0?, out1?]`, `clicks`, `fades: [{ win, at }]`, `his: [{ name, box, at }]`, `scan`, `light: [t0, t1]`, `extra(tl, sfx)`, `overlay: { hover: [{ t, mark: 'state.mark' \| null, label }], pick?: { t, mark } }` (the tool's outline and label at each hover step, `null` hides them; the toast at the pick, which must land on the hovered mark; labels from `real-output.json`) |
+   | `code`     | `file`, `src` (lines, verbatim), `typedLine`, `t0`, `cap`, `win: { states: [before, after], hide?, after?, cam? }`, `veil`, `width`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+   | `tourCode` | `file`, `src`, `typed` (lines), `t0`, `seconds`, `cap`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+   | `terminal` | `prompt` (the typed instruction), `pasted` (lines in the pasted block), `steps` (`['Read <file>', 'Update <file>']`), `diff: { line, before, after }` (verbatim), `t0`, `cap`                                                                                                                                                                                                                                                                                                                                                                                                             |
+   | `explode`  | `plates` (back to front, `{ label, line, role }`, roles `page`, `page`, `component`, `wrapper`, `library`, `element`; `line` is the block's line, verbatim), `ray` (the line the dive lands on, `'Template: src/app/widget/widget.html:2'`), `cap`; `dur` at least 6.3 (it lands at 6 s and holds)                                                                                                                                                                                                                                                                                        |
+   | `slash`    | `chip` (a file name), `head` (`'No **story files.**'`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+   | `split`    | `outs: [[label, css]…]` (real values from the lifted CSS), `cap`, `label`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+   | `kinetic`  | `text` (`'Fast. **Really fast.**'`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
    A new beat is a description plus a few lines of arithmetic on `box`, not a new generator. A new pattern goes into
    `scripts/lib/` with a test.
@@ -156,7 +171,9 @@ root (`S=.agents/skills/origin-video/scripts`).
    `.videos/work/<film>/project/`. It stops on a lift that would load anything from the network.
 10. **Check,** in `.videos/work/<film>/project/`: `node ../../../../$S/hf.mjs lint` (0 errors) and
     `… hf.mjs check --json` (`"ok": true`; expected are the warnings `negative_z_index` from the lifted CSS,
-    `dead_stretch` in app and code beats, `line_unread` or `text_below_floor` in interstitials). Then
+    `dead_stretch` in app, code, terminal and explode beats (`check` sees no canvas, and windows and cards are
+    layout-ignored), `line_unread` or `text_below_floor` in interstitials,
+    `composition_file_too_large` for the exploded view, whose scene code is inlined). Then
     `… hf.mjs snapshot --at <times> --no-end -o ../snap` at every scene's key moments and read every contact sheet and
     the frames that matter at full size.
 11. **Show it before rendering:** `… hf.mjs preview --port 4432` opens HyperFrames' Studio on localhost, where the
@@ -177,23 +194,26 @@ root (`S=.agents/skills/origin-video/scripts`).
 
 ## When something goes wrong
 
-| Symptom                                                  | Cause and fix                                                                                                                                             |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A lifted element has lost its background or gradient     | Chrome serialises `background: var(…)` followed by a longhand as empty longhands; `lift.mjs` re-reads such rules from the raw stylesheet.                 |
-| A popover is missing or cut off in the lift              | It lived in the top layer. `lift.mjs` pins it `position: fixed` with a high `z-index` and `position-area: none`.                                          |
-| A popover sits in the wrong place in the film            | Top-layer popovers are `position: fixed`; `.ngo { contain: layout paint }` makes the window their reference.                                              |
-| A later state still shows an earlier one's inputs        | The app keeps control values across navigation: reset it and `goto` again before lifting the next beat.                                                   |
-| `check` fails on fonts                                   | The CSS names a family that doesn't come along: the film's fonts are loaded from `assets/fonts/` under their own family names (`--sans`, `--mono`).       |
-| `css_transition_used` in `lint`                          | Transitions and animations run on the browser's clock: the build strips them from the lifted CSS. Something that should move is driven from the timeline. |
-| Duplicate ids, broken SVG references                     | Several windows per page: the build prefixes ids per window, `url(#…)` and `href="#…"` with them. An id you add in `alt` is yours to keep unique.         |
-| An element shows too early                               | A `fromTo` renders its start value at once: later tweens on the same property need `immediateRender: false`.                                              |
-| Camera or cursor aim beside the element                  | The mark was measured in another state: give it to the state the element is in, and measure again.                                                        |
-| Monospace widths or the name's letters are off           | A page under `about:blank` loads no `file://` fonts: measuring pages are files (`measure.mjs`, `build.mjs` do this).                                      |
-| `dead_stretch` in app beats                              | Windows carry `data-layout-ignore`, so `check` doesn't see them move: the snapshots decide.                                                               |
-| `text_occluded` on the name                              | The sheen is a layer over the name on purpose: both carry `data-layout-allow-occlusion`. Anything else covering text is a real finding.                   |
-| The cursor sits at (0, 0)                                | A scene without a cursor: it stays hidden unless `cur` is set.                                                                                            |
-| A gradient word shows the whole gradient in every letter | Split letters need `background-size` = word width and `background-position` = −the letter's left edge (the title does this from the measured name).       |
-| The build stops: "would load from the network"           | The lift or a pattern references a remote file (`url(https://…)`, `@import`, `src`): make it local.                                                       |
-| `narrate.mjs` stops: a line runs past its scene          | Shorten the line, start it earlier, or lengthen the scene; the message names scene and overhang.                                                          |
-| `narrate.mjs` gets 401 or `quota_exceeded`               | 401: the key is wrong or lacks the Text to Speech permission. `quota_exceeded`: the month's free characters are spent; cached lines still work.           |
-| `music.mjs` hangs or gets HTML                           | Openverse throttles anonymous clients; the script waits and retries. Try again a minute later.                                                            |
+| Symptom                                                   | Cause and fix                                                                                                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A lifted element has lost its background or gradient      | Chrome serialises `background: var(…)` followed by a longhand as empty longhands; `lift.mjs` re-reads such rules from the raw stylesheet.                                                                                    |
+| A popover is missing or cut off in the lift               | It lived in the top layer. `lift.mjs` pins it `position: fixed` with a high `z-index` and `position-area: none`.                                                                                                             |
+| A popover sits in the wrong place in the film             | Top-layer popovers are `position: fixed`; `.ngo { contain: layout paint }` makes the window their reference.                                                                                                                 |
+| A later state still shows an earlier one's inputs         | The app keeps control values across navigation: reset it and `goto` again before lifting the next beat.                                                                                                                      |
+| `check` fails on fonts                                    | The CSS names a family that doesn't come along: the film's fonts are loaded from `assets/fonts/` under their own family names (`--sans`, `--mono`).                                                                          |
+| `css_transition_used` in `lint`                           | Transitions and animations run on the browser's clock: the build strips them from the lifted CSS. Something that should move is driven from the timeline.                                                                    |
+| Duplicate ids, broken SVG references                      | Several windows per page: the build prefixes ids per window, `url(#…)` and `href="#…"` with them. An id you add in `alt` is yours to keep unique.                                                                            |
+| An element shows too early                                | A `fromTo` renders its start value at once: later tweens on the same property need `immediateRender: false`.                                                                                                                 |
+| Camera or cursor aim beside the element                   | The mark was measured in another state: give it to the state the element is in, and measure again.                                                                                                                           |
+| Monospace widths or the name's letters are off            | A page under `about:blank` loads no `file://` fonts: measuring pages are files (`measure.mjs`, `build.mjs` do this).                                                                                                         |
+| `dead_stretch` in app beats                               | Windows carry `data-layout-ignore`, so `check` doesn't see them move: the snapshots decide.                                                                                                                                  |
+| `text_occluded` on the name                               | The sheen is a layer over the name on purpose: both carry `data-layout-allow-occlusion`. Anything else covering text is a real finding.                                                                                      |
+| The cursor sits at (0, 0)                                 | A scene without a cursor: it stays hidden unless `cur` is set.                                                                                                                                                               |
+| The exploded view stays black                             | It draws once three.js and the fonts are in: `build.mjs` copies `three.module.js` and `three.core.js` into `assets/` for a film with an `explode` scene, imported relative to `index.html`. Read the console in the preview. |
+| The overlay's label is cut off at the window's right edge | So is the tool's: its label never flips at the right edge and the viewport clips it. Hover a mark further left if it matters.                                                                                                |
+| The toast looks grey                                      | It lies under the caption's scrim: at the pick, frame the window's bottom above the caption band.                                                                                                                            |
+| A gradient word shows the whole gradient in every letter  | Split letters need `background-size` = word width and `background-position` = −the letter's left edge (the title does this from the measured name).                                                                          |
+| The build stops: "would load from the network"            | The lift or a pattern references a remote file (`url(https://…)`, `@import`, `src`): make it local.                                                                                                                          |
+| `narrate.mjs` stops: a line runs past its scene           | Shorten the line, start it earlier, or lengthen the scene; the message names scene and overhang.                                                                                                                             |
+| `narrate.mjs` gets 401 or `quota_exceeded`                | 401: the key is wrong or lacks the Text to Speech permission. `quota_exceeded`: the month's free characters are spent; cached lines still work.                                                                              |
+| `music.mjs` hangs or gets HTML                            | Openverse throttles anonymous clients; the script waits and retries. Try again a minute later.                                                                                                                               |

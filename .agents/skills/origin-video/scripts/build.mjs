@@ -2,8 +2,9 @@
 //   node build.mjs <film>
 // Reads .videos/reference/<film>/film.mjs, .videos/work/<film>/coords.json (measure.mjs) and voice.json (narrate.mjs),
 // and writes .videos/work/<film>/project/: index.html (the scenes back to back, voice, sound effects, music ducked
-// under the voice), compositions/<scene>.html, and assets/ (GSAP, fonts, logo, the lifted CSS, voice, music, sound effects). Everything the render needs is local; a lift that would
-// load something from the network stops the build.
+// under the voice), compositions/<scene>.html, and assets/ (GSAP, three.js for an exploded view, fonts, logo, the
+// lifted CSS, voice, music, sound effects). Everything the render needs is local; a lift that would load something
+// from the network stops the build.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -11,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { app, code, sceneCtx, tourCode } from './lib/beats.mjs';
 import { kinetic, slash, split } from './lib/interstitials.mjs';
 import { end, title } from './lib/cards.mjs';
+import { explode } from './lib/explode.mjs';
+import { terminal } from './lib/terminal.mjs';
 import { FONTS, n2 } from './lib/look.mjs';
 import { LEVELS, duck, layout } from './lib/mix.mjs';
 import { MODULES, SKILL, SYMBOL, loadFilm, paths } from './lib/paths.mjs';
@@ -26,6 +29,8 @@ const KINDS = {
   app: (s, c) => app(s, c.ctx),
   code: (s, c) => code(s, c.ctx),
   tourCode: (s) => tourCode(s),
+  terminal: (s) => terminal(s),
+  explode: (s) => explode(s),
   slash: (s) => slash(s),
   split: (s) => split(s),
   kinetic: (s) => kinetic(s),
@@ -54,12 +59,13 @@ const probe = (file) =>
  * voiceDir, musicDir: where the inputs are. Writes only under `out` and returns { files }.
  */
 export function build({ film, coords, voice, out, liftDir, voiceDir, musicDir }) {
-  const scenes = film.scenes(sceneCtx(coords));
+  const marks = sceneCtx(coords);
+  const scenes = film.scenes(marks);
   const { total, scenes: placed, lines } = layout(scenes, voice);
   const lifted = { builds: film.builds, liftDir };
   const noCss = missingCss(lifted);
   if (noCss.length) throw new Error(noCss.join('\n'));
-  const c = { film, ctx: { state: (ref, wid) => loadState(lifted, ref, wid) } };
+  const c = { film, ctx: { state: (ref, wid) => loadState(lifted, ref, wid), box: marks.box } };
   for (const d of ['compositions', 'assets']) rmSync(join(out, d), { recursive: true, force: true });
   for (const d of [
     'compositions',
@@ -94,6 +100,9 @@ export function build({ film, coords, voice, out, liftDir, voiceDir, musicDir })
 
   // assets
   copy(join(MODULES, 'gsap/dist/gsap.min.js'), 'assets/gsap.min.js');
+  // the exploded view imports three.module.js, which imports three.core.js next to it
+  if (scenes.some((s) => s.kind === 'explode'))
+    for (const f of ['three.module.js', 'three.core.js']) copy(join(MODULES, 'three/build', f), `assets/${f}`);
   for (const f of ['InterVariable.woff2', 'JetBrainsMono[wght].woff2'])
     copy(join(SKILL, 'assets/fonts', f), `assets/fonts/${f}`);
   copy(SYMBOL, 'assets/img/symbol.png');

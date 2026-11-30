@@ -20,13 +20,17 @@ export const BRAND = {
 export const FONTS = `@font-face{font-family:'Inter Origin';font-weight:100 900;font-display:block;src:url('assets/fonts/InterVariable.woff2') format('woff2')}
 @font-face{font-family:'JBM Origin';font-weight:100 800;font-display:block;src:url('assets/fonts/JetBrainsMono[wght].woff2') format('woff2')}`;
 
+// The film app's window on the 1920x1080 stage: the app's 1440x900 viewport, lifted. measure.mjs writes the marks in
+// stage space, so a mark's box minus this origin is where the app itself sees it.
+export const WIN = { x: 240, y: 90, w: 1440, h: 900 };
+
 export const BASE = `
 #root{position:absolute;inset:0;overflow:hidden;font-family:'Inter Origin',sans-serif;color:${BRAND.text}}
 .ground{position:absolute;inset:0;background:${BRAND.ground}}
 .fill{position:absolute;inset:0}
 .persp{position:absolute;inset:0;perspective:2200px}
 .cam{position:absolute;left:0;top:0;width:1920px;height:1080px}
-.win{--sans:'Inter Origin';--mono:'JBM Origin';position:absolute;top:90px;left:240px;width:1440px;height:900px;overflow:hidden;border-radius:12px;
+.win{--sans:'Inter Origin';--mono:'JBM Origin';position:absolute;top:${WIN.y}px;left:${WIN.x}px;width:${WIN.w}px;height:${WIN.h}px;overflow:hidden;border-radius:12px;
  box-shadow:0 40px 120px rgb(0 0 0 / 55%),0 0 0 1px rgb(245 242 247 / 10%)}
 .win *,.win *::before,.win *::after{transition:none!important;animation:none!important}
 .scrim{position:absolute;right:0;bottom:0;left:0;height:324px;background:linear-gradient(to bottom,transparent,rgb(13 17 23 / 88%) 50%,rgb(13 17 23 / 94%))}
