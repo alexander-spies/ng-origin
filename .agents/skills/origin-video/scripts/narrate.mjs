@@ -64,12 +64,24 @@ async function speak(text, seed, previous, next) {
   return Buffer.from(await res.arrayBuffer());
 }
 
+// The message for a real run that has a title scene but no sonic logo yet; null when nothing is missing or in a dry run.
+// Checked before the first line is voiced, so no characters are spent on a run that cannot finish.
+export const logoMissing = (scenes, logo, dry, exists = existsSync) =>
+  !dry && scenes.some((s) => s.kind === 'title') && !exists(logo)
+    ? `no sonic logo at ${logo}: render it with node sonic-logo.mjs ${logo} (needs ELEVENLABS_API_KEY), then run narrate.mjs again.`
+    : null;
+
 async function main(name, dry) {
   const film = await loadFilm(name);
   const p = paths(name);
   const coords = existsSync(p.coords) ? JSON.parse(readFileSync(p.coords, 'utf8')) : null;
   const scenes = film.scenes(sceneCtx(coords));
   const voiced = scenes.filter((s) => s.vo);
+  const missing = logoMissing(scenes, p.logo, dry);
+  if (missing) {
+    console.error(missing);
+    process.exit(1);
+  }
   mkdirSync(CACHE, { recursive: true });
   if (!dry) mkdirSync(p.voiceDir, { recursive: true });
   const voice = {};
@@ -102,11 +114,6 @@ async function main(name, dry) {
       toGenerate += LOGO_TEXT.length;
       voice.logo = LOGO_ESTIMATE;
       console.log(`logo: to be generated (${LOGO_TEXT.length} characters), ~${LOGO_ESTIMATE} s (estimated)`);
-    } else {
-      console.error(
-        `no sonic logo at ${p.logo}: render it with node sonic-logo.mjs ${p.logo} (needs ELEVENLABS_API_KEY), then run narrate.mjs again.`,
-      );
-      process.exit(1);
     }
   }
   console.log(`${dry ? 'would generate' : 'generated'} ${toGenerate} characters; the rest came from ${CACHE}`);
