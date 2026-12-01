@@ -146,14 +146,29 @@ const TERMINAL = {
   cap: 'Paste it into your agent. **Right file, right context.**',
 };
 
-// What the fixture film may show of ng-origin's output: real-output.json and template-check.json, in small
+// What the fixture film may show of ng-origin's output: real-output.json and template-check.json, in small. The blocks
+// keep ng-origin's order (runtime/src/format/block.ts): Page, Element, Inside, Declared in, Projected into, Find,
+// Chain, Context; the Template line (Angular 22) belongs after the projection line, before Find.
 const TEMPLATE_LINE = 'Template: src/app/widget/widget.html:2';
+const LINE = Object.fromEntries(PLATES.map((p) => [p.label, p.line]));
+const ARCHIVE = [
+  LINE.Page,
+  LINE.Element,
+  LINE.Inside,
+  LINE['Declared in'],
+  LINE['Projected into'],
+  'Find: widget.archive',
+  LINE.Chain,
+  'Context: lang=en',
+];
 const TRUTH = {
   real: {
     labels: { b: 'button in App', archive: 'button ui-button in Widget' },
     blocks: {
-      archive: [...PLATES.map((p) => p.line), 'Find: widget.archive'].join('\n'),
-      appended: ['Chain: Widget > DashboardPage', '---', 'Element: <h3> "Open invoices"'].join('\n'),
+      archive: ARCHIVE.join('\n'),
+      appended: [...ARCHIVE, '---', LINE.Page, 'Element: <h3> "Open invoices"', LINE.Chain, 'Context: lang=en'].join(
+        '\n',
+      ),
     },
     toasts: { b: 'ng-origin: copied App', archive: 'ng-origin: copied Widget' },
   },
@@ -165,7 +180,7 @@ const BLOCK_CARD = {
   dur: 6,
   file: 'Clipboard',
   block: true,
-  src: [PLATES[2].line, TEMPLATE_LINE, PLATES[3].line],
+  src: [LINE['Declared in'], LINE['Projected into'], TEMPLATE_LINE, 'Find: widget.archive'],
   typedLine: 0,
   cap: 'Route, component, inputs, keys. **All the context.**',
 };
@@ -234,7 +249,7 @@ const APP_WITH = (extra) => ({
 const MINI = { mini: { b: { x: 731.7, y: 243, w: 76.6, h: 32 } } };
 
 test('a film whose block lines are real output or the Template line builds', () => {
-  const clip = APP_WITH({ clipboard: [{ at: 1.5, lines: ['Chain: Widget > DashboardPage', '---'], x: 100, y: 100 }] });
+  const clip = APP_WITH({ clipboard: [{ at: 1.5, lines: ['Context: lang=en', '---', LINE.Page], x: 100, y: 100 }] });
   assert.doesNotThrow(() => fixture({ more: [EXPLODE, BLOCK_CARD, clip] }));
 });
 
@@ -261,6 +276,23 @@ test('stops on a line of a block card that is not real, and leaves file cards al
   );
   assert.doesNotThrow(() =>
     fixture({ more: [{ ...BLOCK_CARD, block: false, file: 'widget.html', src: ['<tour-card-shell>'] }] }),
+  );
+});
+
+test("stops on block lines out of ng-origin's order: Template before the projection line", () => {
+  const swapped = [LINE['Declared in'], TEMPLATE_LINE, LINE['Projected into']];
+  assert.throws(
+    () => fixture({ more: [{ ...BLOCK_CARD, src: swapped }] }),
+    (e) => e.message.includes("scene 'block'") && e.message.includes('order') && e.message.includes(TEMPLATE_LINE),
+  );
+  const clip = (lines) => APP_WITH({ clipboard: [{ at: 1.5, lines, x: 100, y: 100 }] });
+  assert.throws(
+    () => fixture({ more: [clip(['Find: widget.archive', LINE['Declared in']])] }),
+    /scene 'more'[\s\S]*order/,
+  );
+  // each block of an appended clipboard takes the line at its own slot, before its Chain when it has no Find
+  assert.doesNotThrow(() =>
+    fixture({ more: [clip([LINE.Page, 'Element: <h3> "Open invoices"', TEMPLATE_LINE, LINE.Chain])] }),
   );
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { app, code, sceneCtx, tourCode } from '../lib/beats.mjs';
+import { app, code, enters, leaves, pointer, sceneCtx, tourCode } from '../lib/beats.mjs';
 import { kinetic, slash, split } from '../lib/interstitials.mjs';
 import { esc } from '../lib/look.mjs';
 
@@ -186,12 +186,33 @@ test('interstitials register their timeline', () => {
   }
 });
 
+test('the pointer is where the timeline moves the cursor; it says when it enters and leaves a box', () => {
+  const cur = [
+    { t: 0, x: 0, y: 0 },
+    { t: 1, x: 0, y: 0 },
+    { t: 2, x: 100, y: 50 },
+  ];
+  assert.deepEqual(pointer(cur, 0.5), { x: 0, y: 0 });
+  // x eases power2.inOut, y sine.inOut: both halfway at half the time; at a quarter 2 * 0.25^2 and (1 - cos(pi/4)) / 2
+  assert.deepEqual(pointer(cur, 1.5), { x: 50, y: 25 });
+  const q = pointer(cur, 1.25);
+  assert.equal(q.x, 12.5);
+  assert.ok(Math.abs(q.y - 7.32) < 0.01, String(q.y));
+  assert.deepEqual(pointer(cur, 3), { x: 100, y: 50 });
+  // the first time it is inside (or outside), never before: x passes 50 at 1.5 s, and 10 at 1.2236 s
+  assert.equal(enters(cur, { x: 50, y: 0, w: 100, h: 100 }), 1.5);
+  assert.equal(leaves(cur, { x: -10, y: -10, w: 20, h: 20 }), 1.23);
+  assert.equal(enters(cur, { x: 500, y: 0, w: 10, h: 10 }), null);
+  assert.equal(enters(cur, { x: 50, y: 0, w: 100, h: 100 }, 0, 1.4), null);
+});
+
 test('sceneCtx finds measured marks and names a missing one', () => {
   const c = sceneCtx({ btn: { b: { x: 10, y: 20, w: 30, h: 40 } } });
   assert.deepEqual(c.box('btn.b'), { x: 10, y: 20, w: 30, h: 40 });
   assert.deepEqual(c.mid(c.box('btn.b'), 5), { x: 30, y: 40 });
   assert.throws(() => c.box('btn.nope'), /btn\.nope/);
   assert.deepEqual(sceneCtx(null).box('btn.nope'), { x: 0, y: 0, w: 0, h: 0 });
+  assert.equal(c.enters, enters);
 });
 
 test('a code card can hide what its line adds in the state before', () => {
@@ -259,15 +280,22 @@ test('a block card shows the block verbatim with muted keys, untyped and centred
   assert.match(html, /\.k-card\{position:absolute;left:460px;/);
 });
 
-test('a block card lights one run of lines, once', () => {
-  const { html } = code(
-    { id: 'b', dur: 6, file: 'Clipboard', block: true, src: BLOCK, fs: 20, lit: { lines: [1, 2], at: 1.6 }, cap: 'x' },
-    ctx,
-  );
-  // 20 px type on 30 px lines: the band covers lines 1 and 2 under the card's padding (22), name (18) and gap (14)
-  assert.match(html, /id="b-band" style="top:84px;height:60px;opacity:0"/);
-  assert.match(html, /tl\.fromTo\("#b-band", \{"opacity":0\}, \{"opacity":1,[^}]*\}, 1\.6\);/);
-  assert.equal([...html.matchAll(/class="k-band"/g)].length, 1);
+test('a block card lights the lines it names at once, a band per run, and leaves the others', () => {
+  const card = (lines) =>
+    code(
+      { id: 'b', dur: 6, file: 'Clipboard', block: true, src: BLOCK, fs: 20, lit: { lines, at: 1.6 }, cap: 'x' },
+      ctx,
+    ).html;
+  // 20 px type on 30 px lines: a band covers lines 1 and 2 under the card's padding (22), name (18) and gap (14)
+  const run = card([1, 2]);
+  assert.match(run, /id="b-band0" style="top:84px;height:60px;opacity:0"/);
+  assert.equal([...run.matchAll(/class="k-band"/g)].length, 1);
+  // lines 1 and 3 with line 2 between them: two bands, both at 1.6 s, and line 2's key stays muted
+  const two = card([1, 3]);
+  assert.match(two, /id="b-band0" style="top:84px;height:30px;opacity:0"/);
+  assert.match(two, /id="b-band1" style="top:144px;height:30px;opacity:0"/);
+  assert.match(two, /tl\.fromTo\("#b-band0, #b-band1", \{"opacity":0\}, \{"opacity":1,[^}]*\}, 1\.6\);/);
+  assert.match(two, /tl\.fromTo\("#b-l1 \.k-k, #b-l3 \.k-k", \{"color":"#A7A0B2"\}/);
 });
 
 test('a file card over its window still types its line, on the left', () => {
@@ -286,8 +314,8 @@ test('an app beat shows what the clipboard holds, in screen space, lit, for a wh
       cap: 'Menus. **Covered.**',
       cam: [{ t: 0, cx: 960, cy: 540, z: 1.5 }],
       clipboard: [
-        { at: 1.7, until: 4, lines: ['Rendered in: CDK overlay', 'Find: widget.edit'], lit: [0, 0], x: 1040, y: 300 },
-        { at: 5.4, lines: ['---', 'Element: <h3> "Open invoices"'], lit: [0, 0], x: 120, y: 520 },
+        { at: 1.7, until: 4, lines: ['Rendered in: CDK overlay', 'Find: widget.edit'], lit: [0], x: 1040, y: 300 },
+        { at: 5.4, lines: ['---', 'Element: <h3> "Open invoices"'], lit: [0], x: 120, y: 520 },
       ],
     },
     ctx,
@@ -306,7 +334,7 @@ test('an app beat shows what the clipboard holds, in screen space, lit, for a wh
   assert.match(html, /tl\.fromTo\("#m-cb0", \{"opacity":0,"y":14\}, \{"opacity":1,"y":0,[^}]*\}, 1\.7\);/);
   assert.match(html, /tl\.fromTo\("#m-cb0", \{"opacity":1\}, \{"opacity":0,[^}]*\}, 4\);/);
   assert.doesNotMatch(html, /tl\.fromTo\("#m-cb1", \{"opacity":1\}/);
-  assert.match(html, /id="m-cbb1" style="top:0px;height:30px;opacity:0"/);
+  assert.match(html, /id="m-cb1b0" style="top:0px;height:30px;opacity:0"/);
 });
 
 test('a kinetic line too long for one line breaks before its closing part, the underline under both', () => {

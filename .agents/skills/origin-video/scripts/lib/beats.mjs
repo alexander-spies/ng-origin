@@ -10,8 +10,43 @@ const CW = (fs) => fs * 0.6;
 
 export const mid = (r, dx = 0, dy = 0) => ({ x: n2(r.x + r.w / 2 + dx), y: n2(r.y + r.h / 2 + dy) });
 
-// What `film.scenes(ctx)` gets: the measured boxes ('state.mark') and `mid`. Without coords (a narration run before
-// measuring) every box is empty, which is enough to read the scenes' lines.
+// ---------- the pointer: where an app beat's cursor is, as its timeline moves it (x power2.inOut, y sine.inOut from
+// key to key), so that the overlay can follow it: the real outline is on what lies under the pointer
+const EASE_X = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+const EASE_Y = (p) => -(Math.cos(Math.PI * p) - 1) / 2;
+
+/** Where the cursor with keys `cur` ({ t, x, y }[]) is at scene time t. */
+export function pointer(cur, t) {
+  if (t <= cur[0].t) return { x: cur[0].x, y: cur[0].y };
+  for (let i = 1; i < cur.length; i++) {
+    const a = cur[i - 1],
+      b = cur[i];
+    if (t > b.t) continue;
+    const p = (t - a.t) / (b.t - a.t);
+    return { x: n2(a.x + (b.x - a.x) * EASE_X(p)), y: n2(a.y + (b.y - a.y) * EASE_Y(p)) };
+  }
+  const last = cur[cur.length - 1];
+  return { x: last.x, y: last.y };
+}
+
+const inside = (b, p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+// the first time from `from` to `to`, in 1/120 s steps, at which the pointer is in (or out of) the box, never before
+// it is: rounded up to 0.01 s; null if it never is
+const first = (cur, box, want, from, to) => {
+  for (let i = 0; from + i / 120 <= to + 1e-9; i++) {
+    const t = from + i / 120;
+    if (inside(box, pointer(cur, t)) === want) return Math.ceil(n2(t * 1000) / 10) / 100;
+  }
+  return null;
+};
+/** When the pointer is first inside `box` ({ x, y, w, h }, stage space) between `from` and `to` (its last key). */
+export const enters = (cur, box, from = 0, to = cur[cur.length - 1].t) => first(cur, box, true, from, to);
+/** When the pointer is first outside `box` between `from` and `to`. */
+export const leaves = (cur, box, from = 0, to = cur[cur.length - 1].t) => first(cur, box, false, from, to);
+
+// What `film.scenes(ctx)` gets: the measured boxes ('state.mark'), `mid`, and the pointer with `enters` and `leaves`
+// (to time overlay steps to the cursor). Without coords (a narration run before measuring) every box is empty, which is
+// enough to read the scenes' lines.
 export const sceneCtx = (coords) => ({
   box(key) {
     if (!coords) return { x: 0, y: 0, w: 0, h: 0 };
@@ -21,6 +56,9 @@ export const sceneCtx = (coords) => ({
     return b;
   },
   mid,
+  pointer,
+  enters,
+  leaves,
 });
 
 export const sounds = () => {
@@ -109,18 +147,26 @@ const blockHl = (line) => {
   return m ? `<span class="k-k">${esc(m[1])}</span>${esc(m[2] ?? '')}` : `<span class="k-k">${esc(line)}</span>`;
 };
 
-// the one highlight of a block: a magenta band behind a run of lines, their keys turning magenta
+// the one highlight of a block: magenta bands behind the lines it names (one band per run of neighbours), their keys
+// turning magenta, all at once
 const BAND_CSS = (cls) =>
   `.${cls}{position:absolute;border-radius:8px;background:rgb(255 0 200 / 12%);box-shadow:inset 0 0 0 1px rgb(255 0 200 / 45%)}`;
-const lineKeys = (id, [from, to]) =>
-  Array.from({ length: to - from + 1 }, (_, k) => `#${id}-l${from + k} .k-k`).join(', ');
+const runsOf = (lines) =>
+  [...lines]
+    .sort((a, b) => a - b)
+    .reduce((runs, l) => {
+      const last = runs[runs.length - 1];
+      if (last && l === last[1] + 1) last[1] = l;
+      else runs.push([l, l]);
+      return runs;
+    }, []);
 const lightUp = (tl, band, keys, at) => {
   tl.ft(band, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out' }, at);
   tl.ft(keys, { color: BRAND.muted }, { color: BRAND.magenta, duration: 0.35, ease: 'power2.out' }, at);
 };
 
 // What the clipboard holds after a pick: a small card in screen space over an app beat, outside the camera, so it
-// holds still while the camera moves. clips: { at, until?, lines, lit?: [from, to], x, y }[] (top left on the stage).
+// holds still while the camera moves. clips: { at, until?, lines, lit?: number[], x, y }[] (top left on the stage).
 const CB = { fs: 20, lh: 30 };
 const CLIP_CSS = `
 .cb{position:absolute;box-sizing:border-box;padding:14px 22px 16px;border-radius:12px;background:${BRAND.surface};box-shadow:0 24px 70px rgb(0 0 0 / 50%),0 0 0 1px rgb(245 242 247 / 12%);
@@ -135,14 +181,14 @@ ${BAND_CSS('cb-band')}
 const clipHtml = (id, clips) =>
   clips
     .map(({ lines, lit, x, y }, i) => {
-      const band = lit
-        ? `<div class="cb-band" id="${id}-cbb${i}" style="top:${lit[0] * CB.lh}px;height:${(lit[1] - lit[0] + 1) * CB.lh}px;opacity:0"></div>`
-        : '';
-      const rows = lines
+      const band = runsOf(lit ?? [])
         .map(
-          (l, k) =>
-            `<div class="cb-ln"${lit && k >= lit[0] && k <= lit[1] ? ` data-lit="${i}"` : ''}>${blockHl(l)}</div>`,
+          ([a, b], k) =>
+            `<div class="cb-band" id="${id}-cb${i}b${k}" style="top:${a * CB.lh}px;height:${(b - a + 1) * CB.lh}px;opacity:0"></div>`,
         )
+        .join('');
+      const rows = lines
+        .map((l, k) => `<div class="cb-ln"${lit?.includes(k) ? ` data-lit="${i}"` : ''}>${blockHl(l)}</div>`)
         .join('');
       return `      <div class="cb" id="${id}-cb${i}" style="left:${n2(x)}px;top:${n2(y)}px;opacity:0" data-layout-allow-overflow><p class="cb-h">Clipboard</p><div class="cb-code">${band}${rows}</div></div>`;
     })
@@ -150,7 +196,15 @@ const clipHtml = (id, clips) =>
 const clipTrack = (tl, id, clips) =>
   clips.forEach(({ at, until, lit }, i) => {
     tl.ft(`#${id}-cb${i}`, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, at);
-    if (lit) lightUp(tl, `#${id}-cbb${i}`, `#${id}-cb${i} [data-lit="${i}"] .k-k`, at + 0.35);
+    if (lit?.length)
+      lightUp(
+        tl,
+        runsOf(lit)
+          .map((_, k) => `#${id}-cb${i}b${k}`)
+          .join(', '),
+        `#${id}-cb${i} [data-lit="${i}"] .k-k`,
+        at + 0.35,
+      );
     if (until !== undefined)
       tl.ft(`#${id}-cb${i}`, { opacity: 1 }, { opacity: 0, duration: 0.2, immediateRender: false }, until);
   });
@@ -162,11 +216,11 @@ const clipTrack = (tl, id, clips) =>
  *   cur?: { t, x, y }[], vis?: [in0, in1, out0?, out1?], clicks?: { t, x, y }[], his?: { name, box, at }[],
  *   fades?: { win, at }[], scan?: boolean, light?: [t0, t1], extra?: (tl, sfx) => void,
  *   overlay?: { hover: { t, mark, label }[], pick?: { t, mark, toast } },
- *   clipboard?: { at, until?, lines, lit?: [from, to], x, y }[] }
+ *   clipboard?: { at, until?, lines, lit?: number[], x, y }[] }
  * `overlay` draws the tool's outline and label over measured marks ('state.mark', looked up with `ctx.box`) at each
  * hover step (`mark: null` hides it) and its toast at the pick; labels and toast are the real ones from
  * real-output.json (`labels`, `toasts`). `clipboard` shows what a pick copied: block lines from real-output.json
- * (`blocks`) on a card at (x, y) on the stage from `at` (until `until`), one run of them lit.
+ * (`blocks`) on a card at (x, y) on the stage from `at` (until `until`), the lines `lit` names lit.
  */
 export function app(spec, ctx) {
   const {
@@ -333,12 +387,12 @@ const CODE_CSS = (fs, lh) => `
  * the state that line makes (cause and effect in one picture). Without a veil where the window behind is light.
  * Lines stay verbatim and never wrap; a line too long for the card runs out under a fade on the right.
  * spec: { id, dur, file, src: string[], typedLine?, t0, cap, win?: { states: [before, after], hide?, after?, cam? },
- *   veil = true, width = 832, fs = 18, block?, lit?: { lines: [from, to], at } }. A state is 'build/state' or [ref, alt]
+ *   veil = true, width = 832, fs = 18, block?, lit?: { lines: number[], at } }. A state is 'build/state' or [ref, alt]
  * like an app beat's window. The film app always shows the component, so `before` is usually the after state itself
  * with `hide`: selectors (a lift mark, '[data-v=field]') hidden in it. The window fades at `after`, by default 0.1 s
  * after the line is typed. Without `typedLine` nothing is typed; without `win` the card sits in the middle.
  * `block: true`: `src` is an origin block, not a file: its keys muted, nothing else coloured, and build.mjs holds
- * every line against real output. `lit` lights one run of lines at `at` (a band behind them, their keys magenta).
+ * every line against real output. `lit` lights the lines it names at `at` (bands behind them, their keys magenta).
  */
 export function code(spec, ctx) {
   const { id, dur, file, src, typedLine, t0 = 1.4, cap, win, veil = true, width = 832, fs = 18, block, lit } = spec;
@@ -372,10 +426,14 @@ ${hidden}
         `<span class="k-ln" id="${id}-l${i}"><span class="k-in" id="${id}-i${i}">${(block ? blockHl : hl)(l)}</span></span>`,
     )
     .join('');
-  // the band lies in the card, under its padding, the file name and its gap, behind the lines it lights
-  const band = lit
-    ? `<div class="k-band" id="${id}-band" style="top:${22 + 18 + 14 + lit.lines[0] * LH}px;height:${(lit.lines[1] - lit.lines[0] + 1) * LH}px;opacity:0"></div>`
-    : '';
+  // the bands lie in the card, under its padding, the file name and its gap, behind the lines they light
+  const bands = runsOf(lit?.lines ?? []);
+  const band = bands
+    .map(
+      ([a, b], k) =>
+        `<div class="k-band" id="${id}-band${k}" style="top:${22 + 18 + 14 + a * LH}px;height:${(b - a + 1) * LH}px;opacity:0"></div>`,
+    )
+    .join('');
   const cam = win?.cam ?? [{ t: 0, cx: 960, cy: 540, z: 1 }];
   const body = `    <div class="ground"></div>
     <div class="persp"><div class="fill" id="${id}-enter" data-layout-ignore>
@@ -423,7 +481,13 @@ ${cursorHtml(id)}
     tl.set(`#${id}-caret`, { opacity: 0 }, end + 2.3);
     s.add('typing', t0, 0.32, typeS + 0.05);
   }
-  if (lit) lightUp(tl, `#${id}-band`, lineKeys(id, lit.lines), lit.at);
+  if (bands.length)
+    lightUp(
+      tl,
+      bands.map((_, k) => `#${id}-band${k}`).join(', '),
+      lit.lines.map((l) => `#${id}-l${l} .k-k`).join(', '),
+      lit.at,
+    );
   if (win) fadeWin(tl, id, 1, (win.after ?? n2(end + 0.1)) - 0.04);
   whips(tl, s, `#${id}-enter`, id, dur);
   caption(tl, id, 0.3);

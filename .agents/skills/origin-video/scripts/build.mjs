@@ -60,10 +60,46 @@ export const blockLines = (s) =>
 
 const showsOutput = (s) => blockLines(s).length > 0 || Boolean(s.overlay);
 
+// The runs of block lines a scene shows as a block, in their order: a block card's lines, each clipboard card's lines.
+// (The exploded view's plates are layers, not a run of the block.)
+const shownRuns = (s) =>
+  ({
+    code: () => (s.block ? [s.src] : []),
+    app: () => (s.clipboard ?? []).map((c) => c.lines),
+  })[s.kind]?.() ?? [];
+
+// ng-origin prints a block's lines in a fixed order (projects/ng-origin/runtime/src/format/block.ts): Page, Outlet…,
+// Element, Inside, Declared in, Projected into or Rendered in, Template, Find, Chain, Context. The real output holds
+// no Template line (the film app runs Angular 20.3), so each real block also counts with templateLine at its slot:
+// before its first Find, Chain or Context line; each block of an appended clipboard (joined by `---`) has its own.
+const AFTER_TEMPLATE = /^(Find|Chain|Context|Note):/;
+export function realRuns(blocks, templateLine) {
+  const runs = [];
+  for (const block of Object.values(blocks ?? {})) {
+    const lines = block.split('\n');
+    runs.push(lines);
+    if (!templateLine) continue;
+    for (let start = 0; start <= lines.length;) {
+      let end = lines.indexOf('---', start);
+      if (end < 0) end = lines.length;
+      const own = lines.slice(start, end);
+      if (!own.some((l) => l.startsWith('Template:'))) {
+        const slot = own.findIndex((l) => AFTER_TEMPLATE.test(l));
+        const at = start + (slot < 0 ? own.length : slot);
+        runs.push([...lines.slice(0, at), templateLine, ...lines.slice(at)]);
+      }
+      start = end + 1;
+    }
+  }
+  return runs;
+}
+const holds = (run, part) => run.some((_, i) => part.every((l, k) => run[i + k] === l));
+
 /**
  * What the scenes show of ng-origin's output that ng-origin did not print: every block line must be a line of one of
  * real-output.json's blocks or template-check.json's `templateLine` (the line Angular 22 adds, checked on a real app),
- * every overlay label one of its `labels`, every toast one of its `toasts`. truth: { real, template }, the two files.
+ * every overlay label one of its `labels`, every toast one of its `toasts`; and the lines a card shows together must
+ * follow each other in one real block, in ng-origin's order (`realRuns`). truth: { real, template }, the two files.
  * Returns one message per untrue text, naming the scene.
  */
 export function untrue(scenes, { real, template }) {
@@ -71,10 +107,16 @@ export function untrue(scenes, { real, template }) {
   if (template?.templateLine) lines.add(template.templateLine);
   const labels = new Set(Object.values(real.labels ?? {}));
   const toasts = new Set(Object.values(real.toasts ?? {}));
+  const runs = realRuns(real.blocks, template?.templateLine);
   const found = [];
   for (const s of scenes) {
     for (const l of blockLines(s))
       if (!lines.has(l)) found.push(`scene '${s.id}': block line ${JSON.stringify(l)} is in no real block`);
+    for (const run of shownRuns(s))
+      if (run.every((l) => lines.has(l)) && !runs.some((r) => holds(r, run)))
+        found.push(
+          `scene '${s.id}': the lines ${run.map((l) => JSON.stringify(l)).join(', ')} are no run of one real block in ng-origin's order (block.ts: … Declared in, Projected into / Rendered in, Template, Find, Chain, Context)`,
+        );
     for (const h of s.overlay?.hover ?? [])
       if (h.mark && !labels.has(h.label))
         found.push(`scene '${s.id}': overlay label ${JSON.stringify(h.label)} is not one of real-output.json's labels`);
