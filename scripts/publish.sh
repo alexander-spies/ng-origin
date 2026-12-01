@@ -55,7 +55,7 @@ show_menu() {
 # Every `if … then exit 1; fi` here is spelled out: a bare `[[ … ]] && exit 1` as a function's last command returns 1
 # when the answer is yes, and set -e would then end the script without a word.
 preflight_checks() {
-  local answer branch
+  local answer branch behind others
   header "Preflight checks"
 
   if ! npm whoami --registry="$REGISTRY" &>/dev/null; then
@@ -77,12 +77,29 @@ preflight_checks() {
     if [[ "$answer" != "y" ]]; then exit 1; fi
   fi
 
-  if [[ -n "$(git status --porcelain)" ]]; then
-    warn "Working directory has uncommitted changes"
-    git status --short
-    echo ""
-    read -rp "  Continue anyway? (y/n) " answer
-    if [[ "$answer" != "y" ]]; then exit 1; fi
+  # A stale checkout would publish a build without the changes merged on GitHub, and its push would be rejected only
+  # after npm has the version.
+  if ! git fetch -q origin "$branch"; then
+    err "Could not fetch origin/$branch, so there is no telling whether $branch is up to date"
+    exit 1
+  fi
+  behind=$(git rev-list --count "HEAD..origin/$branch")
+  if [[ "$behind" != "0" ]]; then
+    err "$branch is $behind commit(s) behind origin/$branch: pull first"
+    exit 1
+  fi
+  ok "$branch is up to date with origin/$branch"
+
+  # Other changes would be built and published, but not be in the release commit or the tag.
+  others=$(git status --porcelain -- . ':(exclude)projects/ng-origin/package.json' ':(exclude)CHANGELOG.md')
+  if [[ -n "$others" ]]; then
+    err "These changes would be published but not be in the release commit or tag:"
+    echo "$others" >&2
+    err "Commit or stash them first"
+    exit 1
+  fi
+  if [[ -n "$(git status --porcelain -- "${RELEASE_FILES[@]}")" ]]; then
+    info "Uncommitted changes in the release files go into the release commit"
   else
     ok "Working directory clean"
   fi
@@ -124,11 +141,20 @@ confirm_publish() {
 }
 
 # ─── Publish ───
-# From the build, never from projects/ng-origin.
+# From the build, never from projects/ng-origin. A failed publish (2FA, an expired token) names the way back: option 4
+# publishes the version as it now stands.
 publish_package() {
-  local version="$1"
+  local version="$1" bumped="$2"
   header "Publishing ng-origin@$version"
-  (cd dist/ng-origin && npm publish --registry="$REGISTRY")
+  if ! (cd dist/ng-origin && npm publish --registry="$REGISTRY"); then
+    err "npm publish failed, ng-origin@$version is not on npm"
+    if [[ "$bumped" == "yes" ]]; then
+      warn "The bump stays in the working tree. Once npm works, resume with option 4 (Publish current), or undo it with: $REVERT"
+    else
+      warn "Fix the cause, then run option 4 (Publish current) again"
+    fi
+    exit 1
+  fi
   ok "ng-origin@$version published"
 }
 
@@ -214,6 +240,14 @@ create_github_release() {
 main() {
   local choice version
 
+  # `npm run publish --dry-run`, or `npm publish` in the root (npm runs this script as the private package's publish
+  # lifecycle, and a dry run gets past the private check), would turn the inner `npm publish` into a dry run while the
+  # script still commits, tags, pushes and creates the GitHub release.
+  if [[ "${npm_config_dry_run:-}" == "true" || "${npm_command:-}" == "publish" ]]; then
+    err "Run 'npm run publish' without flags, and choose 5 for a dry run"
+    exit 1
+  fi
+
   if [[ "${1:-}" == "github-release" ]]; then
     version=$(current_version) || { err "Could not read the current version"; exit 1; }
     create_github_release "$version"
@@ -234,6 +268,9 @@ main() {
 
       preflight_checks
 
+      # Staged as they are now, so the revert line brings them back with any CHANGELOG entries not yet committed.
+      git add "${RELEASE_FILES[@]}"
+
       header "Bumping the $bump_type version"
       version=$(release bump "$bump_type") || { err "Version not bumped, nothing changed"; exit 1; }
       ok "ng-origin -> $version (projects/ng-origin/package.json, CHANGELOG.md)"
@@ -252,7 +289,7 @@ main() {
         exit 0
       fi
 
-      publish_package "$version"
+      publish_package "$version" yes
       tag_and_push "$version"
 
       echo ""
@@ -278,7 +315,7 @@ main() {
         exit 0
       fi
 
-      publish_package "$version"
+      publish_package "$version" no
 
       # The first release of a version gets its tag and GitHub release here; a tag that exists already is left alone.
       if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
