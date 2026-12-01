@@ -1,38 +1,36 @@
 {
   "base": "http://127.0.0.1:4430/",
-  "cssName": "ui-test.css",
+  "cssName": "ui-tour.css",
   "steps": [
-    { "goto": "?component=ButtonComponent" },
+    { "goto": "dashboard", "waitFor": ".widget" },
     {
-      "capture": "look-dark",
+      "capture": "dashboard",
       "marks": [
-        { "selector": "button[aria-label='Switch to light mode']", "as": "theme" },
-        { "selector": ".prism-header__brand", "as": "brand" }
+        { "selector": ".widget__archive", "as": "archive" },
+        { "selector": ".widget__menu-trigger", "as": "menu-trigger" },
+        { "selector": ".widget", "as": "widget" },
+        { "selector": ".card-shell", "as": "card-shell" },
+        { "selector": ".dashboard__link", "as": "link" },
+        { "selector": ".widget__title", "as": "second-target" }
       ]
     },
-    { "click": "button[aria-label='Switch to light mode']" },
-    { "capture": "look-light", "marks": [{ "selector": "button[aria-label='Switch to dark mode']", "as": "theme" }] },
-    { "click": "button[aria-label='Switch to dark mode']" },
-    { "click": "button:has-text('Performance'), [role=tab]:has-text('Performance')", "wait": 1500 },
-    { "capture": "perf", "marks": [{ "text": "Performance", "selector": "button, [role=tab]", "as": "perf-tab" }] },
-    { "goto": "?pipe=TimeAgoPipe" },
+    { "click": ".widget__menu-trigger", "waitFor": ".widget__menu-item" },
     {
-      "capture": "svc-before",
+      "capture": "menu-open",
       "marks": [
-        { "text": "Notification Service", "selector": ".sb-item", "as": "svc-item" },
-        { "text": "Time Ago", "selector": ".sb-item", "as": "pipe-item" }
+        { "selector": ".widget__menu-trigger", "as": "menu-trigger" },
+        { "selector": ".widget__menu-item", "as": "menu-item" },
+        { "selector": ".widget", "as": "widget" }
       ]
     },
-    { "click": ".sb-item:has-text('Notification Service')", "wait": 1500 },
-    { "capture": "svc-after", "marks": [{ "text": "Notification Service", "selector": ".sb-item", "as": "svc-item" }] },
-    { "goto": "?component=ListComponent" },
-    { "capture": "parts-before", "marks": [{ "text": "List Item", "selector": "button", "as": "part-chip" }] },
-    { "click": "button:text-is('List Item')", "wait": 1000 },
-    { "capture": "parts-after", "marks": [{ "text": "List Item", "selector": "button", "as": "part-chip" }] },
-    { "goto": "?component=FormFieldComponent&variant=5" },
-    { "capture": "a11y-before", "marks": [{ "selector": "button, [role=tab]", "text": "A11y", "as": "a11y-tab" }] },
-    { "click": "[role=tab][aria-controls=panel-a11y]", "wait": 2000 },
-    { "eval": "document.activeElement && document.activeElement.blur()", "wait": 300 },
-    { "capture": "a11y-after", "marks": [{ "selector": "button, [role=tab]", "text": "A11y", "as": "a11y-tab" }] }
+    { "goto": "dashboard", "waitFor": ".widget" },
+    {
+      "capture": "appended-target",
+      "marks": [
+        { "selector": ".widget__archive", "as": "archive" },
+        { "selector": ".widget__title", "as": "second-target" },
+        { "selector": ".widget", "as": "widget" }
+      ]
+    }
   ]
 }
