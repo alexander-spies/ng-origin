@@ -5,7 +5,7 @@ const angular = require('angular-eslint');
 
 module.exports = tseslint.config(
   {
-    ignores: ['dist', '.angular', 'node_modules', 'playwright-report', 'test-results', '.superpowers'],
+    ignores: ['dist', '.angular', 'node_modules', 'playwright-report', 'test-results', '.superpowers', '.videos'],
   },
   {
     files: ['**/*.ts'],
