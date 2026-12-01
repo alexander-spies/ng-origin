@@ -99,7 +99,9 @@ The title and the end card only take their text from a film; the sonic logo is n
   line. The agent proposes them with the beats; the maintainer approves them with the voice lines.
 - **Sound:** CC0 music under the voice, ducked while it speaks; sound effects from HyperFrames' library come with the
   beats.
-- **Narration:** the sonic logo (Lily whispering "N G origin" in a hall) opens the title, 0.45 s in; everything after it
+- **Narration:** the sonic logo (Lily whispering "N G origin" in a hall; `sonic-logo.mjs` renders it to
+  `.videos/reference/<film>/sonic-logo.flac`, next to `film.mjs`, gitignored with the whisper take beside it) opens the
+  title, 0.45 s in; everything after it
   is the ElevenLabs voice Chris at tempo 1.05, an advertising read. No thanks for watching: the last word is the one
   thing to do.
 - **Never:** naming or showing a specific coding agent or vendor; Angular's logo, shield artwork or colours; "zero
@@ -182,7 +184,9 @@ root (`S=.agents/skills/origin-video/scripts`).
    (`N G origin`, `J S Doc`). `node $S/narrate.mjs <film> --dry` calls no API: it measures the lines already cached,
    estimates the others and says how many characters a real run would spend. `node $S/narrate.mjs <film>` generates
    what is missing (needs `ELEVENLABS_API_KEY`), writes the WAVs and `voice.json`, and stops if a line runs past its
-   scene. Chris speaks about 2.6 words a second at the tempo of 1.05.
+   scene. Chris speaks about 2.6 words a second at the tempo of 1.05. The sonic logo is a step before it: `node
+$S/sonic-logo.mjs .videos/reference/<film>/sonic-logo.flac` (needs the key; `--take` renders a kept whisper instead).
+   `--dry` counts its 22 characters and reports it "to be generated" while the file is missing; a real run stops there.
 8. **Music:** `node $S/music.mjs search <words…>` lists CC0 tracks from Openverse, nothing else. Suggest one, and let
    the maintainer listen and confirm track and licence. Then `node $S/music.mjs get <film> <id>` downloads it to
    `music/` and records it in `credits.json`. Set `music: { file, from }`; after a build,

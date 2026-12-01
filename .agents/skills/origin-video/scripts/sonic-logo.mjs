@@ -1,9 +1,9 @@
-// Renders ng-origin's sonic logo, ../templates/sonic-logo.flac: the ElevenLabs default voice Lily whispering
-// "N G origin", close, with a 3 s hall behind it. Every film uses the committed file, so this only runs when the
-// maintainer asks for a new logo.
-//   node sonic-logo.mjs <out.flac> [--take ../templates/sonic-logo-take.mp3]
-// --take renders an existing whisper; ../templates/sonic-logo-take.mp3 is the approved one, and rendering it gives the
-// committed logo bit for bit. Without --take, ElevenLabs records a new whisper (eleven_v4, seed 7, but its seed is best
+// Renders a film's sonic logo: the ElevenLabs default voice Lily whispering "N G origin", close, with a 3 s hall behind
+// it. narrate.mjs reads it from .videos/reference/<film>/sonic-logo.flac, next to film.mjs (gitignored, like the rest of
+// .videos/), so this runs once per film and again only when the maintainer asks for a new logo.
+//   node sonic-logo.mjs .videos/reference/<film>/sonic-logo.flac [--take <whisper.mp3>]
+// --take renders an existing whisper, e.g. the approved one kept at .videos/reference/<film>/sonic-logo-take.mp3, and
+// gives the same logo bit for bit. Without --take, ElevenLabs records a new whisper (eleven_v4, seed 7, but its seed is best
 // effort: every take differs a little), saved next to <out> as <out>-take.mp3; that needs ELEVENLABS_API_KEY, like
 // narrate.mjs. The hall is pink noise with an exponential decay, one seed per channel.
 import { execFileSync } from 'node:child_process';

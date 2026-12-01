@@ -30,6 +30,9 @@ export function paths(film) {
     thumb: `${out}-youtube-thumbnail.png`,
     srt: `${out}.en.srt`,
     credits: join(ref, 'credits.json'),
+    // the film's sonic logo (sonic-logo.mjs) and the whisper it was rendered from, kept next to film.mjs, never committed
+    logo: join(ref, 'sonic-logo.flac'),
+    logoTake: join(ref, 'sonic-logo-take.mp3'),
     // what ng-origin really printed (real-output.mjs) and the Angular 22 check of the Template line: build.mjs holds
     // every block line, label and toast of the film against them
     realOutput: join(ref, 'real-output.json'),
