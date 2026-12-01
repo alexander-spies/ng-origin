@@ -7,6 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "vitest run",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "build:lib": "ng build ng-origin && cp README.md LICENSE CHANGELOG.md dist/ng-origin/",
     "pack:check": "node scripts/check-pack.mjs",
     "check:prod": "node scripts/check-prod-bundle.mjs",
@@ -15,7 +16,7 @@
     "format:check": "prettier --check .",
     "e2e": "playwright test",
     "typecheck": "tsc -p projects/ng-origin/tsconfig.spec.json && tsc -p e2e/tsconfig.json",
-    "ci": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build:lib && npm run pack:check && npm run check:prod && npm run e2e"
+    "ci": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:scripts && npm run build:lib && npm run pack:check && npm run check:prod && npm run e2e"
   },
   "private": true,
   "engines": {
