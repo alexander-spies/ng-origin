@@ -93,12 +93,13 @@ export const youtubeArgs = ({ master, out, title, loudnorm }) => [
   out,
 ];
 
-export const posterArgs = ({ master, out, width, height }) => [
+// `from`: the second the title scene starts at in the master; the lockup holds TITLE_LOCKUP s into it.
+export const posterArgs = ({ master, out, width, height, from = 0 }) => [
   '-v',
   'error',
   '-y',
   '-ss',
-  String(TITLE_LOCKUP),
+  String(from + TITLE_LOCKUP),
   '-i',
   master,
   '-frames:v',
@@ -210,6 +211,13 @@ function stopIfClobbering(files, force) {
   }
 }
 
+// where the title scene starts in the film (0 when it has none)
+export const titleStart = (scenes, voice) => {
+  const { scenes: placed } = layout(scenes, voice);
+  const i = scenes.findIndex((s) => s.kind === 'title');
+  return i < 0 ? 0 : placed[i].start;
+};
+
 async function main(name, { force, skipRender, docs }) {
   const film = await loadFilm(name);
   const p = paths(name);
@@ -218,13 +226,18 @@ async function main(name, { force, skipRender, docs }) {
     for (const f of [p.web, p.master]) if (!existsSync(f)) throw new Error(`${f} is missing: deliver the tour first`);
     stopIfClobbering([DOCS.video, DOCS.poster], force);
     copyFileSync(p.web, DOCS.video);
-    ff(posterArgs({ master: p.master, out: DOCS.poster, width: 1920, height: 1080 }));
+    const from = titleStart(
+      film.scenes(sceneCtx(JSON.parse(readFileSync(p.coords, 'utf8')))),
+      JSON.parse(readFileSync(p.voiceJson, 'utf8')),
+    );
+    ff(posterArgs({ master: p.master, out: DOCS.poster, width: 1920, height: 1080, from }));
     console.log(`${DOCS.video} (${mb(DOCS.video).toFixed(1)} MB) and ${DOCS.poster} written`);
     return;
   }
   stopIfClobbering([p.web, p.youtube, p.thumb, p.srt], force);
   const scenes = film.scenes(sceneCtx(JSON.parse(readFileSync(p.coords, 'utf8'))));
-  const { total, lines } = layout(scenes, JSON.parse(readFileSync(p.voiceJson, 'utf8')));
+  const voice = JSON.parse(readFileSync(p.voiceJson, 'utf8'));
+  const { total, lines } = layout(scenes, voice);
   if (!skipRender) {
     const r = spawnSync(
       process.execPath,
@@ -256,7 +269,15 @@ async function main(name, { force, skipRender, docs }) {
 
   ff(webArgs({ master: p.master, out: p.web, crf: 20, title, loudnorm }));
   ff(youtubeArgs({ master: p.master, out: p.youtube, title, loudnorm }));
-  ff(posterArgs({ master: p.master, out: p.thumb, width: 1280, height: 720 }));
+  ff(
+    posterArgs({
+      master: p.master,
+      out: p.thumb,
+      width: 1280,
+      height: 720,
+      from: titleStart(scenes, voice),
+    }),
+  );
   writeFileSync(p.srt, srt(lines));
   mkdirSync(p.work, { recursive: true });
   ff([

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clobbered, dropouts, posterArgs, targets, titleOf, webArgs, youtubeArgs } from '../deliver.mjs';
+import { clobbered, dropouts, posterArgs, targets, titleOf, titleStart, webArgs, youtubeArgs } from '../deliver.mjs';
 import { TITLE_LOCKUP } from '../lib/cards.mjs';
 
 const has = (args, ...seq) => args.some((_, i) => seq.every((s, k) => args[i + k] === s));
@@ -65,6 +65,11 @@ test('thumbnail and poster come from the lockup', () => {
   assert.ok(t.some((x) => x.includes('scale=1280:720')));
 });
 
+test('the lockup is found inside the title scene, wherever the film puts it', () => {
+  const t = posterArgs({ master: 'm.mp4', out: 't.png', width: 1280, height: 720, from: 5 });
+  assert.ok(has(t, '-ss', String(5 + TITLE_LOCKUP)));
+});
+
 test('the docs poster is a JPEG', () => {
   const a = posterArgs({ master: 'm.mp4', out: 'tour-poster.jpg', width: 1920, height: 1080 });
   assert.ok(has(a, '-q:v', '3'));
@@ -80,4 +85,13 @@ test('dropouts leaves cuts, ramps and flashes that fade alone', () => {
   assert.deepEqual(dropouts([100, 100, 40, 40, 40, 40], 10), []);
   assert.deepEqual(dropouts([10, 20, 30, 40, 50, 60], 10), []);
   assert.deepEqual(dropouts([60, 60, 200, 170, 140, 110, 80, 60], 10), []);
+});
+
+test('the title scene starts where the scenes before it end', () => {
+  const scenes = [
+    { id: 'hook', kind: 'app', dur: 5 },
+    { id: 'title', kind: 'title', dur: 4.1 },
+  ];
+  assert.equal(titleStart(scenes, { logo: 3.42 }), 5);
+  assert.equal(titleStart([{ id: 'a', kind: 'app', dur: 2 }], {}), 0);
 });
