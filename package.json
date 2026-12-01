@@ -11,6 +11,7 @@
     "build:lib": "ng build ng-origin && cp README.md LICENSE CHANGELOG.md dist/ng-origin/",
     "pack:check": "node scripts/check-pack.mjs",
     "check:prod": "node scripts/check-prod-bundle.mjs",
+    "publish": "./scripts/publish.sh",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
