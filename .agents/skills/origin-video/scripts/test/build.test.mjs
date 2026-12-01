@@ -12,6 +12,8 @@ function fixture({
   cssName = 'ui-video.css',
   more = [],
   coords = {},
+  truth = TRUTH,
+  voice = { logo: 3.42, beat: 2 },
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'build-'));
   mkdirSync(join(dir, 'lift/video'), { recursive: true });
@@ -50,11 +52,12 @@ function fixture({
   const files = build({
     film,
     coords,
-    voice: { logo: 3.42, beat: 2 },
+    voice,
     out,
     liftDir: (b) => join(dir, 'lift', b),
     voiceDir: join(dir, 'voice'),
     musicDir: join(dir, 'music'),
+    truth,
   }).files;
   return { dir, out, files, index: readFileSync(join(out, 'index.html'), 'utf8') };
 }
@@ -137,11 +140,36 @@ const TERMINAL = {
   steps: ['Read src/app/widget/widget.html', 'Update src/app/widget/widget.html'],
   diff: {
     line: 2,
-    before: '<button ui-button>Archive</button>',
-    after: '<button ui-button variant="secondary">Archive</button>',
+    before: '<button ui-button class="widget__archive">Archive</button>',
+    after: '<button ui-button variant="secondary" class="widget__archive">Archive</button>',
   },
   cap: 'Paste it into your agent. **Right file, right context.**',
 };
+
+// What the fixture film may show of ng-origin's output: real-output.json and template-check.json, in small
+const TEMPLATE_LINE = 'Template: src/app/widget/widget.html:2';
+const TRUTH = {
+  real: {
+    labels: { b: 'button in App', archive: 'button ui-button in Widget' },
+    blocks: {
+      archive: [...PLATES.map((p) => p.line), 'Find: widget.archive'].join('\n'),
+      appended: ['Chain: Widget > DashboardPage', '---', 'Element: <h3> "Open invoices"'].join('\n'),
+    },
+    toasts: { b: 'ng-origin: copied App', archive: 'ng-origin: copied Widget' },
+  },
+  template: { templateLine: TEMPLATE_LINE },
+};
+const BLOCK_CARD = {
+  id: 'block',
+  kind: 'code',
+  dur: 6,
+  file: 'Clipboard',
+  block: true,
+  src: [PLATES[2].line, TEMPLATE_LINE, PLATES[3].line],
+  typedLine: 0,
+  cap: 'Route, component, inputs, keys. **All the context.**',
+};
+const plates = (i, line) => PLATES.map((p, k) => (k === i ? { ...p, line } : p));
 
 test('the exploded view and the terminal are scene kinds', () => {
   const { out } = fixture({ more: [EXPLODE, TERMINAL] });
@@ -191,4 +219,86 @@ test('every pattern keeps its fonts local', () => {
   const { out } = fixture({ more: [EXPLODE, TERMINAL] });
   const text = walk(out).filter((f) => /\.(html|css)$/.test(f));
   for (const f of text) assert.deepEqual(fontFetches(readFileSync(f, 'utf8')), [], f);
+});
+
+// ---------- block truth: what the film shows of ng-origin's output is what ng-origin printed
+const APP_WITH = (extra) => ({
+  id: 'more',
+  kind: 'app',
+  dur: 5,
+  wins: [['video/mini']],
+  cap: 'Menus, dialogs, translations. **Covered.**',
+  cam: [{ t: 0, cx: 960, cy: 540, z: 1 }],
+  ...extra,
+});
+const MINI = { mini: { b: { x: 731.7, y: 243, w: 76.6, h: 32 } } };
+
+test('a film whose block lines are real output or the Template line builds', () => {
+  const clip = APP_WITH({ clipboard: [{ at: 1.5, lines: ['Chain: Widget > DashboardPage', '---'], x: 100, y: 100 }] });
+  assert.doesNotThrow(() => fixture({ more: [EXPLODE, BLOCK_CARD, clip] }));
+});
+
+test('stops on a plate line ng-origin did not print, naming the scene and the line', () => {
+  const made = 'Declared in: Widget (src/app/widget/widget.ts:16)';
+  assert.throws(
+    () => fixture({ more: [{ ...EXPLODE, plates: plates(2, made) }] }),
+    (e) => e.message.includes("scene 'explode'") && e.message.includes(made),
+  );
+});
+
+test('stops on a landing line that is neither a block line nor the Template line', () => {
+  assert.throws(
+    () => fixture({ more: [{ ...EXPLODE, ray: 'Template: src/app/widget/widget.html:3' }] }),
+    /scene 'explode'[\s\S]*Template: src\/app\/widget\/widget\.html:3/,
+  );
+});
+
+test('stops on a line of a block card that is not real, and leaves file cards alone', () => {
+  const made = 'Declared in: Widget (src/app/widget/widget.component.ts:15)';
+  assert.throws(
+    () => fixture({ more: [{ ...BLOCK_CARD, src: [PLATES[2].line, made] }] }),
+    (e) => e.message.includes("scene 'block'") && e.message.includes(made),
+  );
+  assert.doesNotThrow(() =>
+    fixture({ more: [{ ...BLOCK_CARD, block: false, file: 'widget.html', src: ['<tour-card-shell>'] }] }),
+  );
+});
+
+test('stops on a clipboard line in an app beat that is not real', () => {
+  const made = 'Rendered in: CDK overlay pane';
+  assert.throws(
+    () => fixture({ more: [APP_WITH({ clipboard: [{ at: 1.5, lines: [made], x: 100, y: 100 }] })] }),
+    (e) => e.message.includes("scene 'more'") && e.message.includes(made),
+  );
+});
+
+test('stops on an overlay label or a toast that is not real output', () => {
+  const hover = (label) => [{ t: 0.8, mark: 'mini.b', label }];
+  assert.throws(
+    () => fixture({ more: [APP_WITH({ overlay: { hover: hover('button in Widget') } })], coords: MINI }),
+    /scene 'more'[\s\S]*button in Widget/,
+  );
+  assert.throws(
+    () =>
+      fixture({
+        more: [
+          APP_WITH({
+            overlay: { hover: hover('button in App'), pick: { t: 2, mark: 'mini.b', toast: 'ng-origin: copied' } },
+          }),
+        ],
+        coords: MINI,
+      }),
+    /scene 'more'[\s\S]*ng-origin: copied"/,
+  );
+});
+
+test('stops when the film shows ng-origin output with no real output to check it against', () => {
+  assert.throws(() => fixture({ more: [EXPLODE], truth: null }), /real-output\.json/);
+  assert.doesNotThrow(() => fixture({ truth: null }));
+});
+
+test('a picture-only build, before the voice exists, has no voice clips', () => {
+  const { index, out } = fixture({ voice: null });
+  assert.doesNotMatch(index, /id="vo-/);
+  assert.deepEqual(readdirSync(join(out, 'assets/voice')), []);
 });

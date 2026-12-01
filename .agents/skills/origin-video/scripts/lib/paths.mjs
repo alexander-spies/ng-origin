@@ -30,6 +30,10 @@ export function paths(film) {
     thumb: `${out}-youtube-thumbnail.png`,
     srt: `${out}.en.srt`,
     credits: join(ref, 'credits.json'),
+    // what ng-origin really printed (real-output.mjs) and the Angular 22 check of the Template line: build.mjs holds
+    // every block line, label and toast of the film against them
+    realOutput: join(ref, 'real-output.json'),
+    templateCheck: join(ref, 'template-check.json'),
   };
 }
 

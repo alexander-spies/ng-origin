@@ -1,10 +1,12 @@
 // Generates a film's HyperFrames project from its description, the measured marks and the voice.
-//   node build.mjs <film>
-// Reads .videos/reference/<film>/film.mjs, .videos/work/<film>/coords.json (measure.mjs) and voice.json (narrate.mjs),
-// and writes .videos/work/<film>/project/: index.html (the scenes back to back, voice, sound effects, music ducked
-// under the voice), compositions/<scene>.html, and assets/ (GSAP, three.js for an exploded view, fonts, logo, the
-// lifted CSS, voice, music, sound effects). Everything the render needs is local; a lift that would load something
-// from the network stops the build.
+//   node build.mjs <film> [--no-voice]
+// Reads .videos/reference/<film>/film.mjs, its real-output.json and template-check.json,
+// .videos/work/<film>/coords.json (measure.mjs) and voice.json (narrate.mjs), and writes .videos/work/<film>/project/:
+// index.html (the scenes back to back, voice, sound effects, music ducked under the voice), compositions/<scene>.html,
+// and assets/ (GSAP, three.js for an exploded view, fonts, logo, the lifted CSS, voice, music, sound effects).
+// Everything the render needs is local; a lift that would load something from the network stops the build, and so does
+// a block line, overlay label or toast that ng-origin did not print. --no-voice builds the picture alone, before
+// narrate.mjs has run: no sonic logo, no lines; for checking and snapshots, never for delivery.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -47,6 +49,42 @@ const REMOTE = [
 ];
 export const remoteRefs = (text) => REMOTE.flatMap((re) => text.match(re) ?? []);
 
+// The lines of an origin block a scene shows: the exploded view's plates and the line its dive lands on, a code card
+// that holds a block (`block: true`), the clipboard cards of an app beat. Block text enters a film only through these.
+export const blockLines = (s) =>
+  ({
+    explode: () => [...(s.plates ?? []).map((p) => p.line), s.ray],
+    code: () => (s.block ? s.src : []),
+    app: () => (s.clipboard ?? []).flatMap((c) => c.lines),
+  })[s.kind]?.() ?? [];
+
+const showsOutput = (s) => blockLines(s).length > 0 || Boolean(s.overlay);
+
+/**
+ * What the scenes show of ng-origin's output that ng-origin did not print: every block line must be a line of one of
+ * real-output.json's blocks or template-check.json's `templateLine` (the line Angular 22 adds, checked on a real app),
+ * every overlay label one of its `labels`, every toast one of its `toasts`. truth: { real, template }, the two files.
+ * Returns one message per untrue text, naming the scene.
+ */
+export function untrue(scenes, { real, template }) {
+  const lines = new Set(Object.values(real.blocks ?? {}).flatMap((b) => b.split('\n')));
+  if (template?.templateLine) lines.add(template.templateLine);
+  const labels = new Set(Object.values(real.labels ?? {}));
+  const toasts = new Set(Object.values(real.toasts ?? {}));
+  const found = [];
+  for (const s of scenes) {
+    for (const l of blockLines(s))
+      if (!lines.has(l)) found.push(`scene '${s.id}': block line ${JSON.stringify(l)} is in no real block`);
+    for (const h of s.overlay?.hover ?? [])
+      if (h.mark && !labels.has(h.label))
+        found.push(`scene '${s.id}': overlay label ${JSON.stringify(h.label)} is not one of real-output.json's labels`);
+    const pick = s.overlay?.pick;
+    if (pick && !toasts.has(pick.toast))
+      found.push(`scene '${s.id}': toast ${JSON.stringify(pick.toast)} is not one of real-output.json's toasts`);
+  }
+  return found;
+}
+
 const probe = (file) =>
   Number(
     execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], {
@@ -56,12 +94,24 @@ const probe = (file) =>
 
 /**
  * film: the description (with `scenes(ctx)`, `builds`, `music`, `line`, `command`); coords: coords.json; voice:
- * voice.json; out: the project dir; liftDir(build),
- * voiceDir, musicDir: where the inputs are. Writes only under `out` and returns { files }.
+ * voice.json, or null for the picture alone; out: the project dir; liftDir(build), voiceDir, musicDir: where the
+ * inputs are; truth: { real, template }, real-output.json and template-check.json, which every block line, label and
+ * toast the film shows must come from.
+ * Writes only under `out` and returns { files }.
  */
-export function build({ film, coords, voice, out, liftDir, voiceDir, musicDir }) {
+export function build({ film, coords, voice, out, liftDir, voiceDir, musicDir, truth }) {
   const marks = sceneCtx(coords);
   const scenes = film.scenes(marks);
+  const showing = scenes.filter(showsOutput).map((s) => `'${s.id}'`);
+  if (showing.length && !truth?.real)
+    throw new Error(
+      `scenes ${showing.join(', ')} show ng-origin's output, but there is no real output to check it against: record real-output.json (real-output.mjs) next to film.mjs`,
+    );
+  const lies = truth?.real ? untrue(scenes, truth) : [];
+  if (lies.length)
+    throw new Error(
+      `the film shows text ng-origin did not print (real-output.json, template-check.json's templateLine):\n${lies.join('\n')}`,
+    );
   const { total, scenes: placed, lines } = layout(scenes, voice);
   const lifted = { builds: film.builds, liftDir };
   const noCss = missingCss(lifted);
@@ -189,35 +239,37 @@ ${audio.join('\n')}
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const name = process.argv[2];
+  const args = process.argv.slice(2);
+  const name = args.find((a) => !a.startsWith('--'));
+  const silent = args.includes('--no-voice');
   if (!name) {
-    console.error('usage: node build.mjs <film>');
+    console.error('usage: node build.mjs <film> [--no-voice]');
     process.exit(2);
   }
   const p = paths(name);
   const film = await loadFilm(name);
-  for (const [f, by] of [
-    [p.coords, 'measure.mjs'],
-    [p.voiceJson, 'narrate.mjs'],
-  ])
+  for (const [f, by] of [[p.coords, 'measure.mjs'], ...(silent ? [] : [[p.voiceJson, 'narrate.mjs']])])
     if (!existsSync(f)) {
       console.error(`${f} is missing: run ${by} ${name} first`);
       process.exit(1);
     }
+  const json = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : undefined);
   try {
     const r = build({
       film,
       coords: JSON.parse(readFileSync(p.coords, 'utf8')),
-      voice: JSON.parse(readFileSync(p.voiceJson, 'utf8')),
+      voice: silent ? null : JSON.parse(readFileSync(p.voiceJson, 'utf8')),
       out: p.project,
       liftDir: film.liftDir,
       voiceDir: p.voiceDir,
       musicDir: join(p.ref, 'music'),
+      truth: { real: json(p.realOutput), template: json(p.templateCheck) },
     });
     console.log(
       `${p.project}: ${r.scenes.length} scenes, ${r.total} s, ${r.lines.length} voice clips, ${r.sfx} sound effects`,
     );
     console.log(`scene starts: ${r.scenes.map((s) => `${s.id}@${s.start}`).join(' ')}`);
+    if (silent) console.log('--no-voice: the picture alone, without sonic logo and lines; not for delivery');
   } catch (e) {
     console.error(e.message);
     process.exit(1);

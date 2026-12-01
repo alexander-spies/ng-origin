@@ -101,16 +101,72 @@ const fadeWin = (tl, id, i, at) =>
 const cursorHtml = (id) =>
   `        <div class="cur" id="${id}-cur"><div class="cur-z" id="${id}-curz"><div class="cur-p" id="${id}-curp">${CURSOR}</div></div></div>`;
 
+// ---------- origin blocks
+// A line of an origin block as ng-origin prints it: its key muted, the rest as is; the `---` between appended blocks
+// muted. Block lines come from real output (real-output.json); build.mjs checks every one.
+const blockHl = (line) => {
+  const m = line.match(/^([^:]+:)( .*)?$/);
+  return m ? `<span class="k-k">${esc(m[1])}</span>${esc(m[2] ?? '')}` : `<span class="k-k">${esc(line)}</span>`;
+};
+
+// the one highlight of a block: a magenta band behind a run of lines, their keys turning magenta
+const BAND_CSS = (cls) =>
+  `.${cls}{position:absolute;border-radius:8px;background:rgb(255 0 200 / 12%);box-shadow:inset 0 0 0 1px rgb(255 0 200 / 45%)}`;
+const lineKeys = (id, [from, to]) =>
+  Array.from({ length: to - from + 1 }, (_, k) => `#${id}-l${from + k} .k-k`).join(', ');
+const lightUp = (tl, band, keys, at) => {
+  tl.ft(band, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out' }, at);
+  tl.ft(keys, { color: BRAND.muted }, { color: BRAND.magenta, duration: 0.35, ease: 'power2.out' }, at);
+};
+
+// What the clipboard holds after a pick: a small card in screen space over an app beat, outside the camera, so it
+// holds still while the camera moves. clips: { at, until?, lines, lit?: [from, to], x, y }[] (top left on the stage).
+const CB = { fs: 20, lh: 30 };
+const CLIP_CSS = `
+.cb{position:absolute;box-sizing:border-box;padding:14px 22px 16px;border-radius:12px;background:${BRAND.surface};box-shadow:0 24px 70px rgb(0 0 0 / 50%),0 0 0 1px rgb(245 242 247 / 12%);
+ font-family:'JBM Origin',monospace;font-size:${CB.fs}px;line-height:${CB.lh}px;font-weight:500;color:${BRAND.text};white-space:pre}
+.cb-h{margin:0 0 8px;font-size:14px;line-height:18px;color:${BRAND.muted}}
+.cb-code{position:relative}
+.cb-ln{position:relative;height:${CB.lh}px}
+.cb .k-k{color:${BRAND.muted}}
+${BAND_CSS('cb-band')}
+.cb-band{left:-10px;right:-10px}
+`;
+const clipHtml = (id, clips) =>
+  clips
+    .map(({ lines, lit, x, y }, i) => {
+      const band = lit
+        ? `<div class="cb-band" id="${id}-cbb${i}" style="top:${lit[0] * CB.lh}px;height:${(lit[1] - lit[0] + 1) * CB.lh}px;opacity:0"></div>`
+        : '';
+      const rows = lines
+        .map(
+          (l, k) =>
+            `<div class="cb-ln"${lit && k >= lit[0] && k <= lit[1] ? ` data-lit="${i}"` : ''}>${blockHl(l)}</div>`,
+        )
+        .join('');
+      return `      <div class="cb" id="${id}-cb${i}" style="left:${n2(x)}px;top:${n2(y)}px;opacity:0" data-layout-allow-overflow><p class="cb-h">Clipboard</p><div class="cb-code">${band}${rows}</div></div>`;
+    })
+    .join('\n');
+const clipTrack = (tl, id, clips) =>
+  clips.forEach(({ at, until, lit }, i) => {
+    tl.ft(`#${id}-cb${i}`, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, at);
+    if (lit) lightUp(tl, `#${id}-cbb${i}`, `#${id}-cb${i} [data-lit="${i}"] .k-k`, at + 0.35);
+    if (until !== undefined)
+      tl.ft(`#${id}-cb${i}`, { opacity: 1 }, { opacity: 0, duration: 0.2, immediateRender: false }, until);
+  });
+
 /**
  * The film app at work: lifted states in the film's window, a camera push, a cursor that clicks, cross-fades from
  * one state to the next, a highlight, ng-origin's overlay, the caption.
  * spec: { id, dur, wins: [ref, alt?][], cap, cam: { t, cx, cy, z, hold?, drift?: [dx, dy, dz] }[],
  *   cur?: { t, x, y }[], vis?: [in0, in1, out0?, out1?], clicks?: { t, x, y }[], his?: { name, box, at }[],
  *   fades?: { win, at }[], scan?: boolean, light?: [t0, t1], extra?: (tl, sfx) => void,
- *   overlay?: { hover: { t, mark, label }[], pick?: { t, mark, toast } } }
+ *   overlay?: { hover: { t, mark, label }[], pick?: { t, mark, toast } },
+ *   clipboard?: { at, until?, lines, lit?: [from, to], x, y }[] }
  * `overlay` draws the tool's outline and label over measured marks ('state.mark', looked up with `ctx.box`) at each
  * hover step (`mark: null` hides it) and its toast at the pick; labels and toast are the real ones from
- * real-output.json (`labels`, `toasts`).
+ * real-output.json (`labels`, `toasts`). `clipboard` shows what a pick copied: block lines from real-output.json
+ * (`blocks`) on a card at (x, y) on the stage from `at` (until `until`), one run of them lit.
  */
 export function app(spec, ctx) {
   const {
@@ -128,6 +184,7 @@ export function app(spec, ctx) {
     light,
     extra,
     overlay,
+    clipboard = [],
   } = spec;
   const tl = new TL();
   const s = sounds();
@@ -152,6 +209,7 @@ ${overlay ? overlayHtml(id, steps, overlay.pick?.toast) : ''}
 ${clicks.map((_, i) => `        <div class="rip" id="${id}-rip${i}" style="opacity:0"></div>`).join('\n')}
 ${cursorHtml(id)}
       </div>
+${clipHtml(id, clipboard)}
     </div></div>
     ${capHtml(id, cap)}`;
   camera(tl, id, cam, dur);
@@ -213,6 +271,7 @@ ${cursorHtml(id)}
     hoverTrack(tl, id, steps);
     if (overlay.pick) toast(tl, id, overlay.pick.t);
   }
+  clipTrack(tl, id, clipboard);
   for (const h of his)
     tl.ft(
       `#${id}-${h.name}`,
@@ -242,7 +301,8 @@ ${cursorHtml(id)}
   whips(tl, s, `#${id}-enter`, id, dur);
   caption(tl, id, 0.3);
   if (extra) extra(tl, s.add);
-  return { html: composition({ id, dur, body, tl }), sfx: s.list };
+  const style = clipboard.length ? CLIP_CSS : '';
+  return { html: composition({ id, dur, style, body, tl }), sfx: s.list };
 }
 
 // ---------- code
@@ -272,21 +332,26 @@ const CODE_CSS = (fs, lh) => `
  * A code card on the left over a veil, the film app behind it: the card types one line, the window behind fades into
  * the state that line makes (cause and effect in one picture). Without a veil where the window behind is light.
  * Lines stay verbatim and never wrap; a line too long for the card runs out under a fade on the right.
- * spec: { id, dur, file, src: string[], typedLine, t0, cap, win?: { states: [before, after], hide?, after?, cam? },
- *   veil = true, width = 832 }. A state is 'build/state' or [ref, alt] like an app beat's window. The film app always
- * shows the component, so `before` is usually the after state itself with `hide`: selectors (a lift mark,
- * '[data-v=field]') hidden in it. The window fades at `after`, by default 0.1 s after the line is typed.
+ * spec: { id, dur, file, src: string[], typedLine?, t0, cap, win?: { states: [before, after], hide?, after?, cam? },
+ *   veil = true, width = 832, fs = 18, block?, lit?: { lines: [from, to], at } }. A state is 'build/state' or [ref, alt]
+ * like an app beat's window. The film app always shows the component, so `before` is usually the after state itself
+ * with `hide`: selectors (a lift mark, '[data-v=field]') hidden in it. The window fades at `after`, by default 0.1 s
+ * after the line is typed. Without `typedLine` nothing is typed; without `win` the card sits in the middle.
+ * `block: true`: `src` is an origin block, not a file: its keys muted, nothing else coloured, and build.mjs holds
+ * every line against real output. `lit` lights one run of lines at `at` (a band behind them, their keys magenta).
  */
 export function code(spec, ctx) {
-  const { id, dur, file, src, typedLine, t0 = 1.4, cap, win, veil = true, width = 832 } = spec;
-  const FS = 18,
-    LH = 28,
+  const { id, dur, file, src, typedLine, t0 = 1.4, cap, win, veil = true, width = 832, fs = 18, block, lit } = spec;
+  const FS = fs,
+    LH = fs + 10,
     cw = CW(FS);
   const tl = new TL();
   const s = sounds();
   const H = 22 + 18 + 14 + src.length * LH + 26;
   const TOP = Math.round(444 - H / 2);
-  const line = src[typedLine];
+  const LEFT = win ? 84 : n2((1920 - width) / 2);
+  const typing = typedLine !== undefined;
+  const line = typing ? src[typedLine] : '';
   const indent = line.length - line.trimStart().length;
   const typed = line.length - indent;
   const typeS = typed / 34;
@@ -294,14 +359,23 @@ export function code(spec, ctx) {
   const hidden = (win?.hide ?? []).map((sel) => `#${id}-w0 ${sel}{opacity:0!important}`).join('\n');
   const style = `${CODE_CSS(FS, LH)}
 .k-veil{position:absolute;inset:0;background:linear-gradient(90deg,rgb(13 17 23 / 97%) 0%,rgb(13 17 23 / 90%) 44%,transparent 60%)}
-.k-card{position:absolute;left:84px;top:${TOP}px;width:${width}px;padding:22px 30px 26px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:${BRAND.surface};
+.k-card{position:absolute;left:${LEFT}px;top:${TOP}px;width:${width}px;padding:22px 30px 26px;box-sizing:border-box;border-radius:16px;overflow:hidden;background:${BRAND.surface};
  box-shadow:0 30px 80px rgb(0 0 0 / 45%),0 0 0 1px rgb(245 242 247 / 12%);font-family:'JBM Origin',monospace;transform-origin:0 50%}
 .k-fade{position:absolute;right:0;top:0;bottom:0;width:110px;background:linear-gradient(90deg,transparent,${BRAND.surface})}
+${BAND_CSS('k-band')}
+.k-band{left:16px;right:16px}
 ${hidden}
 `;
   const lines = src
-    .map((l, i) => `<span class="k-ln" id="${id}-l${i}"><span class="k-in" id="${id}-i${i}">${hl(l)}</span></span>`)
+    .map(
+      (l, i) =>
+        `<span class="k-ln" id="${id}-l${i}"><span class="k-in" id="${id}-i${i}">${(block ? blockHl : hl)(l)}</span></span>`,
+    )
     .join('');
+  // the band lies in the card, under its padding, the file name and its gap, behind the lines it lights
+  const band = lit
+    ? `<div class="k-band" id="${id}-band" style="top:${22 + 18 + 14 + lit.lines[0] * LH}px;height:${(lit.lines[1] - lit.lines[0] + 1) * LH}px;opacity:0"></div>`
+    : '';
   const cam = win?.cam ?? [{ t: 0, cx: 960, cy: 540, z: 1 }];
   const body = `    <div class="ground"></div>
     <div class="persp"><div class="fill" id="${id}-enter" data-layout-ignore>
@@ -319,7 +393,7 @@ ${cursorHtml(id)}
       </div>
       ${veil ? '<div class="k-veil"></div>' : ''}
       <div class="k-card" id="${id}-card" data-layout-allow-overflow>
-        <p class="k-file">${esc(file)}</p>
+        <p class="k-file">${esc(file)}</p>${band}
         <div class="k-code">${lines}<span class="k-caret" id="${id}-caret" style="opacity:0"></span>${overflow ? '<span class="k-fade"></span>' : ''}</div>
       </div>
     </div></div>
@@ -333,20 +407,23 @@ ${cursorHtml(id)}
     0.1,
   );
   // the line types itself at 34 characters a second, the caret ahead of it
-  const w0 = n2(indent * cw),
-    w1 = n2(line.length * cw);
-  tl.ft(`#${id}-i${typedLine}`, { width: w0 }, { width: w1, duration: n2(typeS), ease: `steps(${typed})` }, t0);
-  tl.ft(
-    `#${id}-caret`,
-    { x: w0, y: typedLine * LH },
-    { x: w1, y: typedLine * LH, duration: n2(typeS), ease: `steps(${typed})` },
-    t0,
-  );
-  tl.ft(`#${id}-caret`, { opacity: 0 }, { opacity: 1, duration: 0.05, immediateRender: false }, t0 - 0.2);
   const end = t0 + typeS;
-  for (let k = 0; k < 4; k++) tl.set(`#${id}-caret`, { opacity: k % 2 ? 1 : 0 }, end + 0.3 + k * 0.5);
-  tl.set(`#${id}-caret`, { opacity: 0 }, end + 2.3);
-  s.add('typing', t0, 0.32, typeS + 0.05);
+  if (typing) {
+    const w0 = n2(indent * cw),
+      w1 = n2(line.length * cw);
+    tl.ft(`#${id}-i${typedLine}`, { width: w0 }, { width: w1, duration: n2(typeS), ease: `steps(${typed})` }, t0);
+    tl.ft(
+      `#${id}-caret`,
+      { x: w0, y: typedLine * LH },
+      { x: w1, y: typedLine * LH, duration: n2(typeS), ease: `steps(${typed})` },
+      t0,
+    );
+    tl.ft(`#${id}-caret`, { opacity: 0 }, { opacity: 1, duration: 0.05, immediateRender: false }, t0 - 0.2);
+    for (let k = 0; k < 4; k++) tl.set(`#${id}-caret`, { opacity: k % 2 ? 1 : 0 }, end + 0.3 + k * 0.5);
+    tl.set(`#${id}-caret`, { opacity: 0 }, end + 2.3);
+    s.add('typing', t0, 0.32, typeS + 0.05);
+  }
+  if (lit) lightUp(tl, `#${id}-band`, lineKeys(id, lit.lines), lit.at);
   if (win) fadeWin(tl, id, 1, (win.after ?? n2(end + 0.1)) - 0.04);
   whips(tl, s, `#${id}-enter`, id, dur);
   caption(tl, id, 0.3);

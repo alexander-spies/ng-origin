@@ -26,7 +26,8 @@ function validate(scenes) {
 }
 
 /**
- * scenes: { id, kind, dur, vo?: { at, text, seed?, sub? } }[]; voice: { <scene id>: seconds, logo: seconds }.
+ * scenes: { id, kind, dur, vo?: { at, text, seed?, sub? } }[]; voice: { <scene id>: seconds, logo: seconds }, or null
+ * before the voice exists (a picture-only build: no sonic logo, no lines).
  * Returns { total, scenes: { id, start, dur }[], lines: { id, start, dur, text, sub? }[] } and throws when a line runs
  * past its scene or into the next line.
  */
@@ -38,6 +39,8 @@ export function layout(scenes, voice) {
   for (const s of scenes) {
     const start = n2(at);
     placed.push({ id: s.id, start, dur: s.dur });
+    at += s.dur;
+    if (voice === null) continue;
     if (s.kind === 'title' && !seconds(voice.logo)) throw new Error('no length for the sonic logo: run narrate.mjs');
     if (s.kind === 'title') lines.push({ id: 'logo', start: n2(start + LOGO.at), dur: voice.logo, text: 'ng-origin' });
     if (s.vo) {
@@ -47,7 +50,6 @@ export function layout(scenes, voice) {
       if (s.vo.sub) line.sub = s.vo.sub;
       lines.push(line);
     }
-    at += s.dur;
   }
   const spoken = lines.filter((l) => l.id !== 'logo');
   spoken.forEach((l, i) => {

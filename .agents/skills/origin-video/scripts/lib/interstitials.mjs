@@ -214,23 +214,29 @@ export function split({ id, dur, outs, cap, label = 'Save' }) {
   return { html: composition({ id, dur, style, body, tl }), sfx: s.list };
 }
 
+// One kinetic line holds about 20 characters at 132 px; a longer text breaks before its closing part.
+const KINETIC_ONE_LINE = 22;
+const KINETIC_LH = 132 * 1.1;
+
 /**
  * A short line, its words slamming in one after the other, a magenta line under it. spec: { id, dur, text } (`text`
- * with its **closing part** in magenta).
+ * with its **closing part** in magenta). A text longer than one line takes two: the plain part, then the closing part.
  */
 export function kinetic({ id, dur, text }) {
   const s = sounds();
-  const n = text
-    .replace(/\*\*/g, '')
-    .split(/(?<= )/)
-    .filter(Boolean).length;
+  const plain = text.replace(/\*\*/g, '');
+  const n = plain.split(/(?<= )/).filter(Boolean).length;
   const land = 0.25 + (n - 1) * 0.14 + 0.2;
-  const style = `${HEAD_CSS(470)}
-.i-line{position:absolute;left:${960 - 360}px;top:${470 + 168}px;width:720px;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px rgb(255 0 200 / 55%)}
+  const cut = text.indexOf('**');
+  const two = plain.length > KINETIC_ONE_LINE && cut > 0;
+  const head = two ? `${words(text.slice(0, cut).trimEnd())}<br>${words(text.slice(cut))}` : words(text);
+  const top = Math.round(470 - (two ? KINETIC_LH / 2 : 0));
+  const style = `${HEAD_CSS(top)}
+.i-line{position:absolute;left:${960 - 360}px;top:${Math.round(top + (two ? KINETIC_LH : 0) + 168)}px;width:720px;height:3px;background:${BRAND.magenta};box-shadow:0 0 18px rgb(255 0 200 / 55%)}
 `;
   const body = `    <div class="ground"></div>
     <div class="fill" id="${id}-all" data-layout-allow-overflow>
-      <p class="i-head" id="${id}-head">${words(text)}</p>
+      <p class="i-head" id="${id}-head">${head}</p>
       <div class="i-line" id="${id}-line"></div>
     </div>`;
   const tl = new TL();

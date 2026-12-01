@@ -234,3 +234,93 @@ test('the fade on the right only comes with a line too long for the card', () =>
   assert.doesNotMatch(card({ src: ['short line'] }).html, /class="k-fade"/);
   assert.match(card({ src: ['x'.repeat(80)] }).html, /class="k-fade"/);
 });
+
+// ---------- origin blocks: a code card that holds a block, and the clipboard card of an app beat
+const BLOCK = [
+  'Element: <button> "Archive"',
+  'Declared in: Widget (src/app/widget/widget.ts:15)',
+  'Template: src/app/widget/widget.html:2',
+  "Find: widget.archive · 'x'",
+];
+const lineTexts = (html, re) => [...html.matchAll(re)].map((m) => m[1].replace(/<[^>]*>/g, ''));
+
+test('a block card shows the block verbatim with muted keys, untyped and centred', () => {
+  const { html, sfx } = code(
+    { id: 'b', dur: 6, file: 'Clipboard', block: true, src: BLOCK, width: 1000, cap: 'All **the context.**' },
+    ctx,
+  );
+  assert.deepEqual(lineTexts(html, /id="b-i\d+">(.*?)<\/span><\/span>/g), BLOCK.map(esc));
+  assert.match(html, /<span class="k-k">Declared in:<\/span> Widget/);
+  // a block is no TypeScript: no string colour, nothing typed, no caret, no typing sound
+  assert.doesNotMatch(html, /class="k-s"/);
+  assert.doesNotMatch(html, /steps\(/);
+  assert.ok(!sfx.some((s) => s[0] === 'typing'));
+  // without a window behind it the card sits in the middle of the frame
+  assert.match(html, /\.k-card\{position:absolute;left:460px;/);
+});
+
+test('a block card lights one run of lines, once', () => {
+  const { html } = code(
+    { id: 'b', dur: 6, file: 'Clipboard', block: true, src: BLOCK, fs: 20, lit: { lines: [1, 2], at: 1.6 }, cap: 'x' },
+    ctx,
+  );
+  // 20 px type on 30 px lines: the band covers lines 1 and 2 under the card's padding (22), name (18) and gap (14)
+  assert.match(html, /id="b-band" style="top:84px;height:60px;opacity:0"/);
+  assert.match(html, /tl\.fromTo\("#b-band", \{"opacity":0\}, \{"opacity":1,[^}]*\}, 1\.6\);/);
+  assert.equal([...html.matchAll(/class="k-band"/g)].length, 1);
+});
+
+test('a file card over its window still types its line, on the left', () => {
+  const win = { states: ['video/a', 'video/a'] };
+  const { html } = code({ id: 'c', dur: 6, file: 'f.ts', src: ['abc'], typedLine: 0, t0: 1, cap: 'x', win }, ctx);
+  assert.match(html, /steps\(3\)/);
+  assert.match(html, /\.k-card\{position:absolute;left:84px;/);
+});
+
+test('an app beat shows what the clipboard holds, in screen space, lit, for a while', () => {
+  const { html } = app(
+    {
+      id: 'm',
+      dur: 8,
+      wins: [['tour/menu-open']],
+      cap: 'Menus. **Covered.**',
+      cam: [{ t: 0, cx: 960, cy: 540, z: 1.5 }],
+      clipboard: [
+        { at: 1.7, until: 4, lines: ['Rendered in: CDK overlay', 'Find: widget.edit'], lit: [0, 0], x: 1040, y: 300 },
+        { at: 5.4, lines: ['---', 'Element: <h3> "Open invoices"'], lit: [0, 0], x: 120, y: 520 },
+      ],
+    },
+    ctx,
+  );
+  assert.deepEqual(lineTexts(html, /class="cb-ln"[^>]*>(.*?)<\/div>/g), [
+    'Rendered in: CDK overlay',
+    'Find: widget.edit',
+    '---',
+    esc('Element: <h3> "Open invoices"'),
+  ]);
+  // outside the camera, so it holds still while the camera moves
+  const cam = html.indexOf('id="m-cam"'),
+    cb = html.indexOf('id="m-cb0"');
+  assert.ok(cb > html.indexOf('id="m-curz"', cam), 'after the camera layer');
+  assert.match(html, /id="m-cb0" style="left:1040px;top:300px;opacity:0"/);
+  assert.match(html, /tl\.fromTo\("#m-cb0", \{"opacity":0,"y":14\}, \{"opacity":1,"y":0,[^}]*\}, 1\.7\);/);
+  assert.match(html, /tl\.fromTo\("#m-cb0", \{"opacity":1\}, \{"opacity":0,[^}]*\}, 4\);/);
+  assert.doesNotMatch(html, /tl\.fromTo\("#m-cb1", \{"opacity":1\}/);
+  assert.match(html, /id="m-cbb1" style="top:0px;height:30px;opacity:0"/);
+});
+
+test('a kinetic line too long for one line breaks before its closing part, the underline under both', () => {
+  const two = kinetic({ id: 'k', dur: 2.8, text: 'Dev mode only. **Production builds drop it.**' }).html;
+  const head = two.match(/<p class="i-head" id="k-head">(.*?)<\/p>/)[1];
+  const [first, second] = head.split('<br>').map((h) => h.replace(/<[^>]*>/g, ''));
+  assert.equal(first, 'Dev mode only.');
+  assert.equal(second, 'Production builds drop it.');
+  assert.match(head.split('<br>')[1], /^<span class="w em">Production /);
+  // one line sits at 470 with its underline 168 below; two lines start a half line higher, the underline under both
+  assert.match(two, /\.i-head\{[^}]*top:397px/);
+  assert.match(two, /\.i-line\{[^}]*top:710px/);
+  const one = kinetic({ id: 'k', dur: 2, text: 'Fast. **Really fast.**' }).html;
+  assert.doesNotMatch(one, /<br>/);
+  assert.match(one, /\.i-head\{[^}]*top:470px/);
+  assert.match(one, /\.i-line\{[^}]*top:638px/);
+});

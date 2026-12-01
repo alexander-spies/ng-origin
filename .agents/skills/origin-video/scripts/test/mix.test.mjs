@@ -169,3 +169,19 @@ test('refuses duplicate and reserved scene ids', () => {
   for (const id of ['logo', 'main', 'music'])
     assert.throws(() => layout([{ id, kind: 'app', dur: 5 }], {}), new RegExp(`'${id}'`));
 });
+
+test('without a voice (null) the scenes are placed and nothing speaks', () => {
+  const { total, scenes, lines } = layout(
+    [
+      { id: 'title', kind: 'title', dur: 3 },
+      { id: 'hook', kind: 'app', dur: 5, vo: vo(0.5) },
+    ],
+    null,
+  );
+  assert.deepEqual(
+    scenes.map((s) => s.start),
+    [0, 3],
+  );
+  assert.equal(total, 8);
+  assert.deepEqual(lines, []);
+});
