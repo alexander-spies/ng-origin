@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { build, remoteRefs } from '../build.mjs';
+import { fontFetches } from '../lib/fonts.mjs';
 
 function fixture({
   music = null,
@@ -168,10 +169,26 @@ test('an app beat finds the overlay marks among the measured boxes', () => {
     wins: [['video/mini']],
     cap: 'Alt+Click. **Copied.**',
     cam: [{ t: 0, cx: 960, cy: 540, z: 1 }],
-    overlay: { hover: [{ t: 0.8, mark: 'mini.b', label: 'button in App' }], pick: { t: 2, mark: 'mini.b' } },
+    overlay: {
+      hover: [{ t: 0.8, mark: 'mini.b', label: 'button in App' }],
+      pick: { t: 2, mark: 'mini.b', toast: 'ng-origin: copied App' },
+    },
   };
   const { out } = fixture({ more: [pick], coords: { mini: { b: box } } });
   const html = readFileSync(join(out, 'compositions/pick.html'), 'utf8');
   assert.match(html, /id="pick-ovo0"[^>]*style="left:489\.7px;top:151px;width:80\.6px;height:36px/);
-  assert.match(html, />ng-origin: copied</);
+  assert.match(html, />ng-origin: copied App</);
+});
+
+test('refuses a font HyperFrames would fetch from Google Fonts, naming it', () => {
+  assert.throws(
+    () => fixture({ css: '.ngv body{font-family:system-ui, -apple-system, "Segoe UI", sans-serif}' }),
+    /fetch fonts[\s\S]*ui-video\.css: font-family:system-ui, -apple-system, "Segoe UI", sans-serif/,
+  );
+});
+
+test('every pattern keeps its fonts local', () => {
+  const { out } = fixture({ more: [EXPLODE, TERMINAL] });
+  const text = walk(out).filter((f) => /\.(html|css)$/.test(f));
+  for (const f of text) assert.deepEqual(fontFetches(readFileSync(f, 'utf8')), [], f);
 });

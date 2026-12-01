@@ -107,9 +107,10 @@ const cursorHtml = (id) =>
  * spec: { id, dur, wins: [ref, alt?][], cap, cam: { t, cx, cy, z, hold?, drift?: [dx, dy, dz] }[],
  *   cur?: { t, x, y }[], vis?: [in0, in1, out0?, out1?], clicks?: { t, x, y }[], his?: { name, box, at }[],
  *   fades?: { win, at }[], scan?: boolean, light?: [t0, t1], extra?: (tl, sfx) => void,
- *   overlay?: { hover: { t, mark, label }[], pick?: { t, mark } } }
+ *   overlay?: { hover: { t, mark, label }[], pick?: { t, mark, toast } } }
  * `overlay` draws the tool's outline and label over measured marks ('state.mark', looked up with `ctx.box`) at each
- * hover step (`mark: null` hides it) and its toast at the pick; the labels are the real ones from real-output.json.
+ * hover step (`mark: null` hides it) and its toast at the pick; labels and toast are the real ones from
+ * real-output.json (`labels`, `toasts`).
  */
 export function app(spec, ctx) {
   const {
@@ -147,7 +148,7 @@ export function app(spec, ctx) {
 ${windows(id, wins, ctx)}
 ${scanHtml}
 ${hiHtml}
-${overlay ? overlayHtml(id, steps) : ''}
+${overlay ? overlayHtml(id, steps, overlay.pick?.toast) : ''}
 ${clicks.map((_, i) => `        <div class="rip" id="${id}-rip${i}" style="opacity:0"></div>`).join('\n')}
 ${cursorHtml(id)}
       </div>

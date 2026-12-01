@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localFonts } from './lib/fonts.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const require = createRequire(resolve(ROOT, 'package.json'));
 const { chromium } = require('playwright');
@@ -386,12 +387,7 @@ const px = (n, base) => `${+((parseFloat(n) * base) / 100).toFixed(3)}px`;
 const fixValues = (body) =>
   body
     .replace(/(-?\d*\.?\d+)(?:d|s|l)?vh\b/g, (_, n) => px(n, VH))
-    .replace(/(-?\d*\.?\d+)(?:d|s|l)?vw\b/g, (_, n) => px(n, VW))
-    .replace(/(font-family|--[\w-]*font[\w-]*)\s*:\s*([^;}]*)/g, (m, prop, val) => {
-      if (/JetBrains/i.test(val)) return `${prop}: var(--mono, "JetBrains Mono", ui-monospace, monospace)`;
-      if (/\bInter\b/.test(val)) return `${prop}: var(--sans, Inter, system-ui, sans-serif)`;
-      return m;
-    });
+    .replace(/(-?\d*\.?\d+)(?:d|s|l)?vw\b/g, (_, n) => px(n, VW));
 const processRule = (text) => {
   if (text.startsWith('@layer') && text.includes('{')) {
     const head = text.slice(0, text.indexOf('{') + 1);
@@ -402,21 +398,15 @@ const processRule = (text) => {
   const i = text.indexOf('{');
   return scopeSel(text.slice(0, i)) + ' ' + fixValues(text.slice(i));
 };
-let css = cssOrder.map(processRule).join('\n');
+// the app's font stacks onto the film's faces (--sans, --mono): no font name reaches HyperFrames, which would fetch it
+let css = localFonts(cssOrder.map(processRule).join('\n'));
 css += `\n.ngo { position:relative; width:${VW}px; height:${VH}px; overflow:hidden; contain:layout paint; text-align:left; }\n.ngo-body { margin:0; width:100%; height:100%; }\n[data-lift-scroll] { overflow:hidden !important; }\n[data-lift-scroll] > * { translate: calc(-1 * var(--sx, 0px)) calc(-1 * var(--sy, 0px)); }\n`;
 writeFileSync(`${outDir}/${config.cssName}`, css);
 
-// html: also rewrite fonts inside the root style
+// html: the fonts in its inline styles too
 for (const s of config.steps.filter((x) => x.capture)) {
   const p = `${outDir}/${s.capture}.raw.html`;
-  let h = readFileSync(p, 'utf8');
-  h = h.replace(/(--[\w-]*font[\w-]*)\s*:\s*([^;"]*)/g, (m, prop, val) =>
-    /JetBrains/i.test(val)
-      ? `${prop}: var(--mono, 'JetBrains Mono', ui-monospace, monospace)`
-      : /\bInter\b/.test(val)
-        ? `${prop}: var(--sans, Inter, system-ui, sans-serif)`
-        : m,
-  );
+  let h = localFonts(readFileSync(p, 'utf8'), { html: true });
   h = h
     .replace(/(-?\d*\.?\d+)(?:d|s|l)?vh\b/g, (_, n) => px(n, VH))
     .replace(/(-?\d*\.?\d+)(?:d|s|l)?vw\b/g, (_, n) => px(n, VW));

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { app } from '../lib/beats.mjs';
 import { WIN } from '../lib/look.mjs';
@@ -75,15 +76,24 @@ test('the label flips under the box near the top edge and stays inside the left 
   assert.equal(WIN.y + style(below, 'a-ovl0').top, WIN.y + 24 - 24);
 });
 
-test('the toast is the tool\'s: bottom right, 16 px from the window\'s edges, "ng-origin: copied"', () => {
-  const html = overlayHtml('a', steps);
+// the real toast after the Archive pick (real-output.json, toasts.archive): start.ts names the declaring component
+const TOAST = 'ng-origin: copied Widget';
+
+test("the toast is the tool's: bottom right, 16 px from the window's edges, with the real text it is given", () => {
+  const html = overlayHtml('a', steps, TOAST);
   const css = rule(html, 'ngo-ovt');
   assert.match(css, /right:16px;bottom:16px/);
   assert.match(
     css,
     /padding:8px 12px;font:13px\/18px monospace;color:#fff;background:#1A1A1A;border:2px solid #FF00C8/,
   );
-  assert.match(html, /id="a-ovt"[^>]*>ng-origin: copied<\/div>/);
+  assert.match(html, /id="a-ovt"[^>]*>ng-origin: copied Widget<\/div>/);
+  // the text comes from the film, never from the pattern
+  assert.doesNotMatch(
+    readFileSync(new URL('../lib/overlay.mjs', import.meta.url), 'utf8'),
+    /ng-origin: (copied|appended)/,
+  );
+  assert.doesNotMatch(overlayHtml('a', steps), /ngo-ovt"/, 'no toast without its text');
 });
 
 test('the outline snaps from box to box, and a step without a box hides it', () => {
@@ -128,13 +138,25 @@ test('an app beat draws the overlay over its marks, in the camera, and toasts on
       { t: 0.8, mark: 'dashboard.card-shell', label: 'tour-card-shell in Widget' },
       { t: 1.6, mark: 'dashboard.archive', label: 'button ui-button in Widget' },
     ],
-    pick: { t: 2.4, mark: 'dashboard.archive' },
+    pick: { t: 2.4, mark: 'dashboard.archive', toast: TOAST },
   });
   const cam = html.indexOf('id="pick-cam"');
   assert.ok(cam > 0 && html.indexOf('class="ngo-ov"') > cam, 'the overlay moves with the camera');
   assert.ok(html.indexOf('class="ngo-ov"') > html.indexOf('id="pick-w0"'), 'the overlay lies over the window');
   assert.equal(WIN.x + style(html, 'pick-ovo1').left + 2, ARCHIVE.x);
   assert.match(html, /tl\.set\("#pick-ovt", \{"opacity":1\}, 2\.4\);/);
+  assert.match(html, /id="pick-ovt"[^>]*>ng-origin: copied Widget</);
+});
+
+test('a pick needs the real toast text', () => {
+  assert.throws(
+    () =>
+      beat({
+        hover: [{ t: 0.8, mark: 'dashboard.archive', label: 'button ui-button in Widget' }],
+        pick: { t: 2.4, mark: 'dashboard.archive' },
+      }),
+    /pick\.toast/,
+  );
 });
 
 test('a pick must land on the mark the outline is on', () => {
@@ -142,7 +164,7 @@ test('a pick must land on the mark the outline is on', () => {
     () =>
       beat({
         hover: [{ t: 0.8, mark: 'dashboard.card-shell', label: 'tour-card-shell in Widget' }],
-        pick: { t: 2.4, mark: 'dashboard.archive' },
+        pick: { t: 2.4, mark: 'dashboard.archive', toast: TOAST },
       }),
     /pick.*dashboard\.archive.*dashboard\.card-shell/,
   );

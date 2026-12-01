@@ -13,6 +13,7 @@ import { app, code, sceneCtx, tourCode } from './lib/beats.mjs';
 import { kinetic, slash, split } from './lib/interstitials.mjs';
 import { end, title } from './lib/cards.mjs';
 import { explode } from './lib/explode.mjs';
+import { fontFetches } from './lib/fonts.mjs';
 import { terminal } from './lib/terminal.mjs';
 import { FONTS, n2 } from './lib/look.mjs';
 import { LEVELS, duck, layout } from './lib/mix.mjs';
@@ -176,6 +177,14 @@ ${audio.join('\n')}
     .flatMap((f) => remoteRefs(readFileSync(f, 'utf8')).map((r) => `${basename(f)}: ${r}`));
   if (remote.length)
     throw new Error(`the project would load from the network; fix the lift or the film:\n${remote.join('\n')}`);
+  // nor may HyperFrames' compiler fetch fonts for it from Google Fonts (lib/fonts.mjs says when it does)
+  const fonts = files
+    .filter((f) => /\.(html|css)$/.test(f))
+    .flatMap((f) => fontFetches(readFileSync(f, 'utf8')).map((d) => `${basename(f)}: ${d}`));
+  if (fonts.length)
+    throw new Error(
+      `the project would make HyperFrames fetch fonts from Google Fonts; lift again (lift.mjs maps the app's fonts onto --sans and --mono) or name only the film's faces:\n${fonts.join('\n')}`,
+    );
   return { files, total, scenes: placed, lines, sfx: sfx.length };
 }
 

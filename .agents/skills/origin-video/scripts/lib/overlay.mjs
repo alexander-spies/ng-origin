@@ -8,10 +8,10 @@
 // - the toast: 16 px from the viewport's bottom right, 13px/18px monospace, white on #1A1A1A, a 2 px #FF00C8 border,
 //   shown for 2 s. The real outline jumps from element to element; so does the film's.
 // The overlay layer is the app's viewport, the film's window (WIN), and clips at its edges as the viewport does. Boxes
-// come in stage space (coords.json), labels from real output (real-output.json), never from imagination.
+// come in stage space (coords.json); labels and the toast's text from real output (real-output.json `labels` and
+// `toasts`, where the tool names the declaring component), never from imagination.
 import { BRAND, WIN, esc, n2 } from './look.mjs';
 
-export const TOAST_TEXT = 'ng-origin: copied';
 export const TOAST_MS = 2000;
 const LABEL_FLIP_TOP = 24;
 
@@ -41,10 +41,11 @@ const px = (o) =>
     .join(';');
 
 /**
- * The overlay's elements for a beat: an outline and a label per hover step (all hidden until their step), the toast.
+ * The overlay's elements for a beat: an outline and a label per hover step (all hidden until their step), and the
+ * toast with `toastText` when the beat has a pick.
  * steps: { t, box: { x, y, w, h } | null, label }[] in stage space; a step without a box hides the outline.
  */
-export function overlayHtml(id, steps = []) {
+export function overlayHtml(id, steps = [], toastText) {
   const parts = steps.flatMap((s, i) => {
     if (!s.box) return [];
     const p = place(s.box);
@@ -56,8 +57,7 @@ export function overlayHtml(id, steps = []) {
   return `        <style>${CSS}</style>
         <div class="ngo-ov" id="${id}-ov" data-layout-ignore>
 ${parts.join('\n')}
-          <div class="ngo-ovt" id="${id}-ovt" style="opacity:0">${TOAST_TEXT}</div>
-        </div>`;
+${toastText ? `          <div class="ngo-ovt" id="${id}-ovt" style="opacity:0">${esc(toastText)}</div>\n` : ''}        </div>`;
 }
 
 /** The outline and its label move from box to box at each step's time, as the real one follows the pointer. */
@@ -79,8 +79,9 @@ export function toast(tl, id, at) {
 }
 
 /**
- * An app beat's `overlay: { hover: [{ t, mark, label }], pick?: { t, mark } }` as hover steps: marks are measured
- * boxes ('state.mark'), `mark: null` hides the outline (Alt let go). The pick must land on the mark the outline is on.
+ * An app beat's `overlay: { hover: [{ t, mark, label }], pick?: { t, mark, toast } }` as hover steps: marks are
+ * measured boxes ('state.mark'), `mark: null` hides the outline (Alt let go). The pick must land on the mark the outline
+ * is on, and bring the toast's real text.
  */
 export function overlaySteps(overlay, box) {
   const steps = (overlay.hover ?? []).map((h) => ({
@@ -91,6 +92,8 @@ export function overlaySteps(overlay, box) {
   }));
   const { pick } = overlay;
   if (pick) {
+    if (!pick.toast)
+      throw new Error(`overlay.pick.toast: the toast's text after the pick, from real-output.json (toasts)`);
     const on = steps.filter((s) => s.t <= pick.t).at(-1)?.mark ?? null;
     if (on !== pick.mark)
       throw new Error(

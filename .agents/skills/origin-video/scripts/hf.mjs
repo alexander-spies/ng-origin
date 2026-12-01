@@ -2,6 +2,8 @@
 // that work on local files. Commands that upload a project, sign in, or read credentials (`usage` reads Claude Code's)
 // are refused, and so are options that send frames to an outside service (`snapshot --describe` asks Gemini). `audio`
 // stays out: its `--quality best` uploads the audio to HeyGen. Keys of outside services never reach HyperFrames.
+// HyperFrames 0.9.2 has no switch for its compiler's Google Fonts fetch (any family without an @font-face): the film
+// keeps every font local instead (lib/fonts.mjs), and build.mjs stops on a project that would make it fetch.
 //   node hf.mjs <command> [...args]      e.g. node hf.mjs lint, node hf.mjs render --quality delivery --fps 60 -o out.mp4
 // Runs in the current directory with inherited stdio and exits with HyperFrames' code; a refused command exits 2.
 import { spawnSync } from 'node:child_process';

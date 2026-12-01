@@ -2,8 +2,9 @@
 //   node real-output.mjs
 // Serves dist/tour/browser on :4430 (build it first: npm run build:lib && npx ng build ui-kit && npx ng build tour -c development), holds Alt
 // and hovers every mark to read the overlay label, then Alt+Clicks Archive and a menu item and Alt+Shift+Clicks a second
-// element, reading window.ngOrigin.last each time. Writes .videos/reference/tour/real-output.json
-// ({ marks, labels, blocks: { archive, menuItem, appended } }). Every text the film shows comes from that file.
+// element, reading window.ngOrigin.last and the toast each time. Writes .videos/reference/tour/real-output.json
+// ({ marks, labels, blocks: { archive, menuItem, appended }, toasts: { archive, appended } }). Every text the film shows
+// comes from that file.
 // Asserts the parts of the output the film relies on and exits 1 naming the missing part.
 /* global document, window -- page.evaluate runs in the browser */
 import { spawn } from 'node:child_process';
@@ -80,12 +81,19 @@ const run = async () => {
       await page.keyboard.up('Alt');
       return text;
     };
+    // the overlay's toast, as the tool shows it after the copy (overlay.ts: part "toast" in its shadow root)
+    const toastEl = () => document.querySelector('[data-ng-origin]')?.shadowRoot?.querySelector('[part=toast]');
     const pick = async (mark, modifiers) => {
       await target(mark).waitFor();
+      await page.evaluate(`(${toastEl})()?.replaceChildren()`);
       await page.evaluate(() => (window.ngOrigin.last = undefined));
       await target(mark).click({ modifiers });
       await page.waitForFunction(() => Boolean(window.ngOrigin.last));
-      return page.evaluate(() => window.ngOrigin.last);
+      await page.waitForFunction(`Boolean((${toastEl})()?.textContent?.trim())`);
+      return {
+        block: await page.evaluate(() => window.ngOrigin.last),
+        toast: await page.evaluate(`(${toastEl})().textContent.trim()`),
+      };
     };
 
     const labels = {};
@@ -93,13 +101,14 @@ const run = async () => {
 
     await target('menu-trigger').click();
     labels['menu-item'] = await hover('menu-item');
-    const menuItem = await pick('menu-item', ['Alt']);
+    const { block: menuItem } = await pick('menu-item', ['Alt']);
     await page.keyboard.press('Escape');
 
-    const archive = await pick('archive', ['Alt']);
-    const appended = await pick('second-target', ['Alt', 'Shift']);
+    const { block: archive, toast: archiveToast } = await pick('archive', ['Alt']);
+    const { block: appended, toast: appendedToast } = await pick('second-target', ['Alt', 'Shift']);
 
     const blocks = { archive, menuItem, appended };
+    const toasts = { archive: archiveToast, appended: appendedToast };
     const checks = [
       [
         archive.includes('Declared in: Widget (src/app/widget/widget.ts:'),
@@ -116,14 +125,16 @@ const run = async () => {
       [/Find:.*widget\.archive/.test(archive), 'archive: a `Find:` line with `widget.archive`'],
       [menuItem.includes('Rendered in: CDK overlay'), 'menuItem: `Rendered in: CDK overlay`'],
       [appended.includes('\n---\n'), 'appended: the `\\n---\\n` separator'],
+      [toasts.archive === 'ng-origin: copied Widget', 'toasts.archive: `ng-origin: copied Widget`'],
+      [toasts.appended === 'ng-origin: appended Widget', 'toasts.appended: `ng-origin: appended Widget`'],
     ];
     const missing = checks.filter(([ok]) => !ok).map(([, what]) => what);
     if (missing.length) {
-      console.error(JSON.stringify(blocks, null, 2));
+      console.error(JSON.stringify({ blocks, toasts }, null, 2));
       throw new Error(`missing ${missing.join('; ')}`);
     }
     mkdirSync(join(OUT, '..'), { recursive: true });
-    writeFileSync(OUT, `${JSON.stringify({ marks: MARKS, labels, blocks }, null, 2)}\n`);
+    writeFileSync(OUT, `${JSON.stringify({ marks: MARKS, labels, blocks, toasts }, null, 2)}\n`);
     console.log(`real-output: wrote ${OUT}`);
   } finally {
     await browser.close();

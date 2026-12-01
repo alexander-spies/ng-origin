@@ -99,9 +99,9 @@ export const LAND = P.tLand;
 const U = 90;
 const PAGE = { x: 0, y: 0, w: 1440, h: 900 };
 const DASH = { x: 236, y: 70, w: 1188, h: 816 }; // the routed DashboardPage, a little inside the main area
-const WID = { x: 252, y: 132, w: 377.3, h: 132 }; // the first widget (tour-widget, its 4 px gutter included)
-const SHELL = { x: 256, y: 136, w: 369.3, h: 124 }; // its card-shell
-const BTN = { x: 491.7, y: 153, w: 76.6, h: 32 }; // its Archive button
+const WID = { x: 252, y: 133, w: 377.3, h: 133 }; // the first widget (tour-widget, its 4 px gutter included)
+const SHELL = { x: 256, y: 137, w: 369.3, h: 125 }; // its card-shell
+const BTN = { x: 490.9, y: 154, w: 77.5, h: 32 }; // its Archive button
 const ELEM = { x: BTN.x - 6, y: BTN.y - 6, w: BTN.w + 12, h: BTN.h + 12 };
 const wx = (px) => (px - PAGE.w / 2) / U;
 const wy = (py) => (PAGE.h / 2 - py) / U;
@@ -323,8 +323,9 @@ function widgetCard(ctx, x, y, w, h, k) {
   fillRR(ctx, x + 21, y + 46, [34, 124, 34][k], 26, 5, G.barHi);
   bar(ctx, x + 21, y + 90, [125, 135, 100][k], 10, G.barLo);
   const tx = x + w - 17 - 32;
-  fillRR(ctx, tx - 8 - 76.6, y + 17, 76.6, 32, 6, G.bar);
-  bar(ctx, tx - 8 - 76.6 + 16, y + 28, 44.6, 10, G.barHi);
+  const bw = GEO.BTN.w;
+  fillRR(ctx, tx - 8 - bw, y + 17, bw, 32, 6, G.bar);
+  bar(ctx, tx - 8 - bw + 16, y + 28, bw - 32, 10, G.barHi);
   trigger(ctx, tx, y + 17, G.bar);
 }
 
@@ -377,7 +378,8 @@ function drawDashboard(ctx, w, h, o) {
   strokeRR(ctx, 0, 0, w, h, 14, G.sheetEdge, 2);
   bar(ctx, X(252), Y(88), 176, 20, G.barHi);
   bar(ctx, X(1308), Y(95), 100, 12, G.bar);
-  [1, 2].forEach((k) => widgetCard(ctx, X(256 + k * 389.33), Y(136), 369.3, 124, k));
+  const S = GEO.SHELL;
+  [1, 2].forEach((k) => widgetCard(ctx, X(S.x + k * 389.33), Y(S.y), S.w, S.h, k));
   // the chart: title, four grid lines, the revenue line (the app's polyline, viewBox 600x220 on 710x506)
   const cx = X(256),
     cy = Y(288);
