@@ -40,4 +40,7 @@ Thumbs.db
 
 # Product film (origin-video skill)
 /.videos
+
+# Release post drafts
+/.posts
 .agents/skills/origin-video/node_modules
