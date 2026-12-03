@@ -175,6 +175,12 @@ const block = await page.evaluate(() =>
 No data leaves the page. The tool makes no network requests, posts no messages to other windows and writes no storage.
 A block leaves the page only through the clipboard and `window.ngOrigin`.
 
+### Versioning
+
+The major version follows Angular: it is the newest Angular major that ng-origin supports. ng-origin 22 supports
+Angular 20, 21 and 22, as its peer range says. A new Angular major brings a new ng-origin major, and breaking changes
+wait for it. Minor and patch releases add features and fixes within the current major.
+
 ## Translation keys (ngx-translate)
 
 The block can list the translation keys behind an element's text. The `ng-origin/ngx-translate` entry point ships a

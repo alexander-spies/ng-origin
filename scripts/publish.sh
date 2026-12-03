@@ -45,7 +45,7 @@ show_menu() {
   echo -e "\n${MAGENTA}◈ ng-origin publish${RESET}  ${DIM}v${version}${RESET}\n"
   echo "  1) Patch release    (bug fixes)"
   echo "  2) Minor release    (new features, backward compatible)"
-  echo "  3) Major release    (breaking changes)"
+  echo "  3) Major release    (the next Angular major; ng-origin's major follows Angular's)"
   echo "  4) Publish current  (no version bump, for a version that is not on npm yet)"
   echo "  5) Dry run          (build + pack, no publish)"
   echo ""

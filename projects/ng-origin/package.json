@@ -1,6 +1,6 @@
 {
   "name": "ng-origin",
-  "version": "0.1.0",
+  "version": "22.0.0",
   "description": "Alt+Click any element in an Angular dev app to copy where it comes from: route, component, file, library and search anchors.",
   "keywords": [
     "angular",
