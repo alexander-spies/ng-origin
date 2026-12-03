@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>ng-origin · Alt+Click any element, copy where it comes from</title>
+    <meta
+      name="description"
+      content="A dev-mode tool for Angular apps: Alt+Click any element to copy its route, declaring component, template file, library and translation keys as plain text for your coding agent."
+    />
+    <meta property="og:title" content="ng-origin" />
+    <meta
+      property="og:description"
+      content="Alt+Click any element in an Angular dev app. Copy where it comes from, for your coding agent."
+    />
+    <meta property="og:url" content="https://alexander-spies.github.io/ng-origin/" />
+    <meta property="og:image" content="https://alexander-spies.github.io/ng-origin/assets/brand/social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="assets/brand/logo-symbol-32.png" />
+    <style>
+      @font-face {
+        font-family: Inter;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('assets/fonts/Inter.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        font-weight: 100 800;
+        font-display: swap;
+        src: url('assets/fonts/JetBrainsMono.woff2') format('woff2');
+      }
+      :root {
+        --ground: #0d1117;
+        --surface: #1a1a1a;
+        --line: #2a2f37;
+        --text: #f5f2f7;
+        --muted: #a7a0b2;
+        --magenta: #ff00c8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--text);
+        font:
+          16px/1.6 Inter,
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+      }
+      code {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9em;
+        background: var(--ground);
+        border-radius: 4px;
+        padding: 1px 5px;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 18px;
+        text-decoration: none;
+      }
+      .brand img {
+        width: 28px;
+        height: 28px;
+      }
+      nav {
+        display: flex;
+        gap: 22px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      nav a,
+      footer a {
+        text-decoration: none;
+      }
+      nav a:hover,
+      footer a:hover {
+        color: var(--text);
+      }
+      .hero {
+        padding: 56px 0 32px;
+      }
+      h1 {
+        font-size: 52px;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        margin: 0 0 20px;
+        font-weight: 700;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--magenta);
+      }
+      .lead {
+        font-size: 19px;
+        color: var(--muted);
+        max-width: 640px;
+        margin: 0;
+      }
+      .film video {
+        width: 100%;
+        aspect-ratio: 16/9;
+        display: block;
+        border-radius: 14px;
+        background: #000;
+        box-shadow:
+          0 30px 80px rgb(0 0 0 / 45%),
+          0 0 0 1px var(--line);
+      }
+      .credit {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 10px;
+        text-align: right;
+      }
+      section {
+        padding: 56px 0 0;
+      }
+      h2 {
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        margin: 0 0 18px;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .step {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .step b {
+        display: block;
+        font-size: 17px;
+        margin-bottom: 6px;
+      }
+      .step b span {
+        color: var(--magenta);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 14px;
+        margin-right: 8px;
+      }
+      .step p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      pre {
+        margin: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 20px;
+        overflow-x: auto;
+        font:
+          14px/1.75 'JetBrains Mono',
+          monospace;
+        color: var(--text);
+      }
+      pre .k {
+        color: var(--muted);
+      }
+      pre .hi {
+        display: block;
+        margin: 0 -20px;
+        padding: 0 20px;
+        background: rgb(255 0 200 / 10%);
+        box-shadow: inset 2px 0 var(--magenta);
+      }
+      pre .hi .k {
+        color: var(--magenta);
+      }
+      pre .c {
+        color: #6e7681;
+      }
+      .cmd {
+        color: var(--magenta);
+      }
+      .note {
+        font-size: 14px;
+        color: var(--muted);
+        margin: 12px 0 0;
+      }
+      .code {
+        position: relative;
+        margin-bottom: 12px;
+      }
+      .copy {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font:
+          12px Inter,
+          sans-serif;
+        color: var(--muted);
+        background: var(--ground);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+      .copy:hover {
+        color: var(--text);
+        border-color: var(--muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      td {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      td:first-child {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 14px;
+        width: 220px;
+      }
+      td:last-child {
+        color: var(--muted);
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .fact {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .fact b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      footer {
+        margin: 72px 0 40px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      @media (max-width: 720px) {
+        h1 {
+          font-size: 36px;
+        }
+        .steps {
+          grid-template-columns: 1fr;
+        }
+        td:first-child {
+          width: 150px;
+        }
+        nav {
+          gap: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="./"><img src="assets/brand/logo-symbol.svg" alt="" />ng-origin</a>
+        <nav>
+          <a href="https://github.com/alexander-spies/ng-origin#readme">Docs</a>
+          <a href="https://github.com/alexander-spies/ng-origin">GitHub</a>
+          <a href="https://www.npmjs.com/package/ng-origin">npm</a>
+        </nav>
+      </header>
+
+      <div class="hero">
+        <h1>Alt+Click any element.<br /><em>Copy where it comes from.</em></h1>
+        <p class="lead">
+          A dev-mode tool for Angular apps. It copies the route, the component that declares the element, its template
+          file, the library it sits in and its translation keys, as plain text for your coding agent.
+        </p>
+      </div>
+
+      <div class="film">
+        <video
+          src="assets/video/ng-origin-tour.mp4"
+          poster="assets/video/poster.png"
+          controls
+          muted
+          playsinline
+          preload="none"
+        ></video>
+        <div class="credit">Voice: elevenlabs.io · Music: “Circuit Synthwave” by Doctor_Dreamchip (CC0)</div>
+      </div>
+
+      <section>
+        <h2>How it works</h2>
+        <div class="steps">
+          <div class="step">
+            <b><span>01</span>Hold Alt</b>
+            <p>The element under the pointer gets an outline and a label: <code>button in Widget</code>.</p>
+          </div>
+          <div class="step">
+            <b><span>02</span>Alt+Click</b>
+            <p>The origin block goes to your clipboard. The click never reaches the app.</p>
+          </div>
+          <div class="step">
+            <b><span>03</span>Paste it</b>
+            <p>Your agent opens the right file with the right context, without searching the codebase.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What gets copied</h2>
+        <!-- prettier-ignore -->
+        <pre><span class="k">Page:</span> /dashboard · route dashboard → DashboardPage (src/app/dashboard/dashboard-page.ts:13)
+<span class="k">Element:</span> &lt;button&gt; "Archive"
+<span class="k">Inside:</span> UiButton &lt;button ui-button&gt; (ui-kit) · variant=primary
+<span class="hi"><span class="k">Declared in:</span> Widget (src/app/widget/widget.ts:15)</span><span class="k">Projected into:</span> CardShell (src/app/card-shell/card-shell.ts:13)
+<span class="hi"><span class="k">Template:</span> src/app/widget/widget.html:2</span><span class="k">Find:</span> widget.archive
+<span class="k">Chain:</span> Widget &gt; DashboardPage
+<span class="k">Context:</span> lang=en · viewport=1440×900 (xl)</pre>
+        <p class="note">
+          Not the wrapper, not the library: the component that declares the element, and its template line (Angular
+          22.1.4+).
+        </p>
+      </section>
+
+      <section>
+        <h2>Install</h2>
+        <div class="code">
+          <pre><span class="cmd">npm i -D ng-origin</span></pre>
+          <button class="copy" type="button">Copy</button>
+        </div>
+        <div class="code">
+          <!-- prettier-ignore -->
+          <pre><span class="c">// app.config.ts</span>
+import { ApplicationConfig, isDevMode } from '@angular/core';
+import { provideNgOrigin } from 'ng-origin';
+
+export const appConfig: ApplicationConfig = {
+  providers: [isDevMode() ? [provideNgOrigin()] : []],
+};</pre>
+          <button class="copy" type="button">Copy</button>
+        </div>
+        <p class="note">
+          NgModule apps add it to the root module's providers. Options for library prefixes, breakpoints and translation
+          keys are in the <a href="https://github.com/alexander-spies/ng-origin#readme">README</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Keys</h2>
+        <table>
+          <tr>
+            <td>Hold Alt</td>
+            <td>Outline and label the element under the pointer</td>
+          </tr>
+          <tr>
+            <td>Alt+Click</td>
+            <td>Copy its origin block</td>
+          </tr>
+          <tr>
+            <td>Alt+Shift+Click</td>
+            <td>Append another block to the last one</td>
+          </tr>
+        </table>
+        <p class="note">
+          On macOS, Alt is Option. On Windows and Linux, <code>modifier: 'ctrl-shift'</code> uses Ctrl+Shift instead.
+        </p>
+      </section>
+
+      <section>
+        <h2>Good to know</h2>
+        <div class="facts">
+          <div class="fact"><b>Angular 20–22</b></div>
+          <div class="fact"><b>Dev mode only.</b> Production builds drop it.</div>
+          <div class="fact"><b>No data leaves the page.</b> No network, no storage.</div>
+        </div>
+      </section>
+
+      <footer>
+        <span>MIT</span>
+        <span>
+          <a href="https://github.com/alexander-spies/ng-origin#readme">README</a> ·
+          <a href="https://github.com/alexander-spies/ng-origin">GitHub</a> ·
+          <a href="https://www.npmjs.com/package/ng-origin">npm</a>
+        </span>
+      </footer>
+    </div>
+    <script>
+      // Copies the code next to the button. Without clipboard access (an insecure context, a denied permission) it
+      // selects the code instead, so the reader can copy it by hand.
+      for (const button of document.querySelectorAll('.copy')) {
+        button.addEventListener('click', async () => {
+          const code = button.parentElement.querySelector('pre');
+          const done = (label) => {
+            button.textContent = label;
+            setTimeout(() => (button.textContent = 'Copy'), 1500);
+          };
+          try {
+            await navigator.clipboard.writeText(code.innerText);
+            done('Copied');
+          } catch {
+            getSelection().selectAllChildren(code);
+            done('Press ⌘C');
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

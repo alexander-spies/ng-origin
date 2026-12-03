@@ -1,0 +1,70 @@
+// Keeps the GitHub Pages site (docs/index.html) honest: its setup lines match the README, everything it loads comes
+// from docs/ through relative paths (the site lives under /ng-origin/), and the film carries its credit and licence.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DOCS = join(ROOT, 'docs');
+const page = readFileSync(join(DOCS, 'index.html'), 'utf8');
+const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+
+/** Every value of `attr="…"` in the page. */
+const attrs = (attr) => [...page.matchAll(new RegExp(`\\s${attr}="([^"]*)"`, 'g'))].map((m) => m[1]);
+const cssUrls = () => [...page.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
+/** The `href` of links that take the reader elsewhere, which may point outside the site. */
+const anchorHrefs = new Set([...page.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => m[1]));
+
+test('the install command and the provider import match the README', () => {
+  for (const line of ['npm i -D ng-origin', "import { provideNgOrigin } from 'ng-origin';"]) {
+    assert.ok(page.includes(line), `page lacks: ${line}`);
+    assert.ok(readme.includes(line), `README lacks: ${line}`);
+  }
+});
+
+test('every local reference is relative and exists under docs/', () => {
+  const refs = [...attrs('src'), ...attrs('href'), ...attrs('poster'), ...cssUrls()].filter(
+    (ref) => !(anchorHrefs.has(ref) && /^(https?:|mailto:|#|\.\/$)/.test(ref)) && !/^https?:/.test(ref),
+  );
+  assert.ok(refs.length > 0);
+  for (const ref of refs) {
+    assert.ok(!ref.startsWith('/'), `absolute path breaks under /ng-origin/: ${ref}`);
+    assert.ok(existsSync(join(DOCS, ref)), `missing under docs/: ${ref}`);
+  }
+});
+
+test('nothing is loaded from another site', () => {
+  for (const ref of [...attrs('src'), ...attrs('poster'), ...cssUrls()]) {
+    assert.doesNotMatch(ref, /^https?:/, ref);
+  }
+  for (const [link] of page.matchAll(/<link\s[^>]*>/g)) {
+    assert.doesNotMatch(link, /href="https?:/, link);
+  }
+  assert.doesNotMatch(page, /<script\s[^>]*src=/);
+});
+
+test('the film neither autoplays nor preloads, and has a poster', () => {
+  const video = page.match(/<video\s[^>]*>/)?.[0] ?? '';
+  for (const part of ['controls', 'muted', 'playsinline', 'preload="none"', 'poster="']) {
+    assert.ok(video.includes(part), `video lacks ${part}: ${video}`);
+  }
+  assert.doesNotMatch(video, /autoplay/);
+});
+
+test('the film carries its voice credit and a licence that is not MIT', () => {
+  assert.ok(page.includes('Voice: elevenlabs.io'));
+  const licence = readFileSync(join(DOCS, 'assets/video/LICENSE.md'), 'utf8');
+  assert.match(licence, /elevenlabs\.io/);
+  assert.match(licence, /not .*MIT/s);
+});
+
+test('the social preview is an absolute URL on the Pages host', () => {
+  const image = page.match(/<meta\s+property="og:image"\s+content="([^"]+)"/)?.[1];
+  assert.equal(image, 'https://alexander-spies.github.io/ng-origin/assets/brand/social-preview.png');
+});
+
+test('GitHub Pages serves the files as they are', () => {
+  assert.ok(existsSync(join(DOCS, '.nojekyll')));
+});
