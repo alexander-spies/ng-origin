@@ -12,7 +12,7 @@
   </picture>
 </h1>
 
-Alt+Click any element in an Angular dev app to copy where it comes from: route, component, file, library and search anchors. Dev-mode only.
+Alt+Click (⌥ Click on macOS) any element in an Angular dev app to copy where it comes from: route, component, file, library and search anchors. Dev-mode only.
 
 <picture>
   <source
@@ -21,7 +21,7 @@ Alt+Click any element in an Angular dev app to copy where it comes from: route, 
   />
   <img
     src="https://raw.githubusercontent.com/alexander-spies/ng-origin/main/docs/assets/brand/how-it-works-light.svg"
-    alt="How it works: hold Alt to outline an element, Alt+Click to copy its origin block, paste it into your agent."
+    alt="How it works: hold Alt (⌥ on macOS) to outline an element, Alt+Click (⌥ Click) to copy its origin block, paste it into your agent."
     width="800"
   />
 </picture>
@@ -61,7 +61,7 @@ import { provideNgOrigin } from 'ng-origin';
 export class AppModule {}
 ```
 
-Then Alt+Click an element in the running app (other keys: [Keys](#keys)). The origin block is copied to the clipboard and a short toast confirms
+Then Alt+Click (⌥ Click on macOS) an element in the running app (other keys: [Keys](#keys)). The origin block is copied to the clipboard and a short toast confirms
 it.
 
 - The tool runs in dev mode only. Production builds drop the runtime and all of its strings. An empty provider
@@ -97,12 +97,12 @@ it.
 
 The `modifier` option sets the keys. The default is `'alt'`.
 
-| Modifier       | Pick             | Append               |
-| -------------- | ---------------- | -------------------- |
-| `'alt'`        | Alt+Click        | Alt+Shift+Click      |
-| `'ctrl-shift'` | Ctrl+Shift+Click | Ctrl+Shift+Alt+Click |
+| Modifier       | Pick                       | Append                            |
+| -------------- | -------------------------- | --------------------------------- |
+| `'alt'`        | Alt+Click (macOS: ⌥ Click) | Alt+Shift+Click (macOS: ⌥⇧ Click) |
+| `'ctrl-shift'` | Ctrl+Shift+Click           | Ctrl+Shift+Alt+Click              |
 
-On macOS, Alt is the Option key.
+On macOS, Alt is the Option key ⌥ and Shift is ⇧.
 
 - While the modifier is held, the element under the pointer is outlined with a label `<name> in <Declared in>`.
   Releasing the modifier, leaving the window or leaving the page hides it.

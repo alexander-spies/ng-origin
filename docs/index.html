@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>ng-origin · Alt+Click any element, copy where it comes from</title>
+    <title>ng-origin · Alt+Click (⌥ Click on Mac) any element, copy where it comes from</title>
     <meta
       name="description"
-      content="A dev-mode tool for Angular apps: Alt+Click any element to copy its route, declaring component, template file, library and translation keys as plain text for your coding agent."
+      content="A dev-mode tool for Angular apps: Alt+Click (⌥ Click on Mac) any element to copy its route, declaring component, template file, library and translation keys as plain text for your coding agent."
     />
     <meta property="og:title" content="ng-origin" />
     <meta
       property="og:description"
-      content="Alt+Click any element in an Angular dev app. Copy where it comes from, for your coding agent."
+      content="Alt+Click (⌥ Click on Mac) any element in an Angular dev app. Copy where it comes from, for your coding agent."
     />
     <meta property="og:url" content="https://alexander-spies.github.io/ng-origin/" />
     <meta property="og:image" content="https://alexander-spies.github.io/ng-origin/assets/brand/social-preview.png" />
@@ -54,6 +54,27 @@
       }
       a {
         color: inherit;
+      }
+      /* A key on the keyboard: Alt, Shift, and the Mac's ⌥ and ⇧. */
+      kbd {
+        display: inline-block;
+        min-width: 1.7em;
+        padding: 0 0.4em;
+        font:
+          600 0.82em/1.6 'JetBrains Mono',
+          monospace;
+        text-align: center;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        vertical-align: 0.12em;
+      }
+      .mac {
+        margin: -6px 0 18px;
+        font-size: 15px;
+        color: var(--muted);
       }
       code {
         font-family: 'JetBrains Mono', monospace;
@@ -244,18 +265,25 @@
         border-collapse: collapse;
         font-size: 15px;
       }
-      td {
-        padding: 12px 0;
+      th {
+        padding: 0 12px 10px 0;
         border-bottom: 1px solid var(--line);
-      }
-      td:first-child {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 14px;
-        width: 220px;
-        color: var(--text);
-      }
-      td:last-child {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--muted);
+      }
+      td {
+        padding: 12px 12px 12px 0;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+      }
+      td:not(:first-child) {
+        width: 180px;
+        white-space: nowrap;
+        color: var(--text);
       }
       .facts {
         display: flex;
@@ -289,8 +317,8 @@
         .steps {
           grid-template-columns: 1fr;
         }
-        td:first-child {
-          width: 150px;
+        td:not(:first-child) {
+          width: auto;
         }
         nav {
           gap: 14px;
@@ -311,6 +339,7 @@
 
       <div class="hero">
         <h1>Alt+Click any element.<br /><em>Copy where it comes from.</em></h1>
+        <p class="mac">On a Mac: <kbd>⌥</kbd> Option + Click</p>
         <p class="lead">
           A dev-mode tool for Angular apps. It copies the route, the component that declares the element, its template
           file, the library it sits in and its translation keys, as plain text for your coding agent.
@@ -332,11 +361,11 @@
         <h2>How it works</h2>
         <div class="steps">
           <div class="step">
-            <b><span>01</span>Hold Alt</b>
+            <b><span>01</span>Hold <kbd>Alt</kbd> or <kbd>⌥</kbd></b>
             <p>The element under the pointer gets an outline and a label: <code>button in Widget</code>.</p>
           </div>
           <div class="step">
-            <b><span>02</span>Alt+Click</b>
+            <b><span>02</span><kbd>Alt</kbd> or <kbd>⌥</kbd> + Click</b>
             <p>The origin block goes to your clipboard. The click never reaches the app.</p>
           </div>
           <div class="step">
@@ -388,21 +417,34 @@ export const appConfig: ApplicationConfig = {
       <section>
         <h2>Keys</h2>
         <table>
-          <tr>
-            <td>Hold Alt</td>
-            <td>Outline and label the element under the pointer</td>
-          </tr>
-          <tr>
-            <td>Alt+Click</td>
-            <td>Copy its origin block</td>
-          </tr>
-          <tr>
-            <td>Alt+Shift+Click</td>
-            <td>Append another block to the last one</td>
-          </tr>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Windows, Linux</th>
+              <th>Mac</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Outline and label the element under the pointer</td>
+              <td>Hold <kbd>Alt</kbd></td>
+              <td>Hold <kbd>⌥</kbd></td>
+            </tr>
+            <tr>
+              <td>Copy its origin block</td>
+              <td><kbd>Alt</kbd>+Click</td>
+              <td><kbd>⌥</kbd> Click</td>
+            </tr>
+            <tr>
+              <td>Append another block to the last one</td>
+              <td><kbd>Alt</kbd>+<kbd>Shift</kbd>+Click</td>
+              <td><kbd>⌥</kbd><kbd>⇧</kbd> Click</td>
+            </tr>
+          </tbody>
         </table>
         <p class="note">
-          On macOS, Alt is Option. On Windows and Linux, <code>modifier: 'ctrl-shift'</code> uses Ctrl+Shift instead.
+          <kbd>⌥</kbd> is the Option key, <kbd>⇧</kbd> is Shift. Rather use Ctrl+Shift on Windows or Linux? Set
+          <code>modifier: 'ctrl-shift'</code>.
         </p>
       </section>
 

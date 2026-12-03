@@ -28,6 +28,21 @@ test('the Template line names the setup the README requires for it', () => {
   for (const text of [page, readme]) assert.ok(text.includes('enableTemplateSourceLocations'));
 });
 
+test('every Alt shortcut on the page names its Mac key too', () => {
+  const hero = page.match(/<div class="hero">([\s\S]*?)<\/div>/)[1];
+  assert.match(hero, /<kbd>⌥<\/kbd>/, 'hero');
+  for (const [, title] of page.matchAll(/<div class="step">\s*<b>([\s\S]*?)<\/b>/g)) {
+    if (title.includes('Alt')) assert.match(title, /<kbd>⌥<\/kbd>/, title);
+  }
+  const keys = page.match(/<table>([\s\S]*?)<\/table>/)[1];
+  for (const mac of ['<kbd>⌥</kbd> Click', '<kbd>⌥</kbd><kbd>⇧</kbd> Click']) assert.ok(keys.includes(mac), mac);
+  assert.match(page.match(/<meta\s+name="description"\s+content="([^"]+)"/)[1], /⌥ Click/);
+});
+
+test('the README names the Mac shortcuts', () => {
+  for (const mac of ['⌥ Click', '⌥⇧ Click']) assert.ok(readme.includes(mac), mac);
+});
+
 test('the footer keeps the code licence apart from the film', () => {
   assert.ok(page.includes('Code: MIT'), 'footer should say Code: MIT');
   assert.ok(page.includes('https://github.com/alexander-spies/ng-origin/blob/main/docs/assets/video/LICENSE.md'));
