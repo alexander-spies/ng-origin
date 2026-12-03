@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clobbered, dropouts, posterArgs, targets, titleOf, titleStart, webArgs, youtubeArgs } from '../deliver.mjs';
+import {
+  clobbered,
+  docsCopies,
+  dropouts,
+  posterArgs,
+  targets,
+  titleOf,
+  titleStart,
+  webArgs,
+  youtubeArgs,
+} from '../deliver.mjs';
 import { TITLE_LOCKUP } from '../lib/cards.mjs';
 
 const has = (args, ...seq) => args.some((_, i) => seq.every((s, k) => args[i + k] === s));
@@ -14,8 +24,8 @@ test('refuses to overwrite', () => {
 
 test('targets are the four deliverables and the docs copy of the tour', () => {
   const t = targets('tour');
-  assert.ok(t.some((p) => p.endsWith('docs/assets/video/tour.mp4')));
-  assert.ok(t.some((p) => p.endsWith('docs/assets/video/tour-poster.jpg')));
+  assert.ok(t.some((p) => p.endsWith('docs/assets/video/ng-origin-tour.mp4')));
+  assert.ok(t.some((p) => p.endsWith('docs/assets/video/poster.png')));
   for (const end of [
     '.videos/ng-origin-tour.mp4',
     '.videos/ng-origin-tour-youtube.mp4',
@@ -70,10 +80,12 @@ test('the lockup is found inside the title scene, wherever the film puts it', ()
   assert.ok(has(t, '-ss', String(5 + TITLE_LOCKUP)));
 });
 
-test('the docs poster is a JPEG', () => {
-  const a = posterArgs({ master: 'm.mp4', out: 'tour-poster.jpg', width: 1920, height: 1080 });
-  assert.ok(has(a, '-q:v', '3'));
-  assert.ok(!posterArgs({ master: 'm.mp4', out: 't.png', width: 1280, height: 720 }).includes('-q:v'));
+test('the docs page gets the web version and the thumbnail, under the names it plays', () => {
+  const [[video, videoTo], [poster, posterTo]] = docsCopies('tour');
+  assert.ok(video.endsWith('.videos/ng-origin-tour.mp4'));
+  assert.ok(videoTo.endsWith('docs/assets/video/ng-origin-tour.mp4'));
+  assert.ok(poster.endsWith('.videos/ng-origin-tour-youtube-thumbnail.png'));
+  assert.ok(posterTo.endsWith('docs/assets/video/poster.png'));
 });
 
 test('dropouts finds frames that leave the light and come back', () => {

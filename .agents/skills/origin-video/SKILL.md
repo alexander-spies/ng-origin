@@ -223,7 +223,9 @@ $S/sonic-logo.mjs .videos/reference/<film>/sonic-logo.flac` (needs the key; `--t
     look at those frames. It overwrites nothing without `--force`; `--skip-render` encodes the existing master again.
     Every MP4 is titled `ng-origin <film> · voice: elevenlabs.io`. Play the film to the maintainer
     (`open -a "QuickTime Player" .videos/ng-origin-<film>.mp4`) before it goes anywhere.
-13. **Publish,** only after the maintainer's OK: the web version for the product page and the Reddit post, the
+13. **Publish,** only after the maintainer's OK: the web version for the product page (`node $S/deliver.mjs tour --docs`
+    copies it and the thumbnail to `docs/assets/video/ng-origin-tour.mp4` and `poster.png`, which `docs/index.html`
+    plays; `--force` replaces the ones there) and the Reddit post, the
     `-youtube.mp4` with its thumbnail and the `.en.srt` for YouTube (and the dev.to embed). ElevenLabs' free plan is
     non-commercial and wants "elevenlabs.io" wherever the film is published: the MP4 title, a `Voice: elevenlabs.io`
     line below the film, in the post text and in the YouTube description. A still of every scene at its main moment goes

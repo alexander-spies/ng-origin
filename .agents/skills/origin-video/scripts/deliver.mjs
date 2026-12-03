@@ -2,8 +2,8 @@
 //   node deliver.mjs <film> [--force] [--skip-render]     renders .videos/work/<film>/master-60.mp4 (HyperFrames, 60 fps),
 //                                                         then writes .videos/ng-origin-<film>.mp4, -youtube.mp4,
 //                                                         -youtube-thumbnail.png and .en.srt
-//   node deliver.mjs tour --docs [--force]                after the maintainer's OK: copies the tour to
-//                                                         docs/assets/video/tour.mp4 and writes tour-poster.jpg
+//   node deliver.mjs tour --docs [--force]                after the maintainer's OK: copies the web version and the
+//                                                         thumbnail to docs/assets/video/ng-origin-tour.mp4 and poster.png
 // Nothing that exists is overwritten without --force; the run stops first and names every such file. --skip-render
 // encodes the existing master again. The master's loudness is measured (target -16 LUFS ±1, true peak ≤ -1.5 dBFS);
 // if it is off, the encodes correct it with a two-pass loudnorm. Writes a contact sheet of the web version to .videos/work/<film>/sheet.jpg: read it.
@@ -17,9 +17,10 @@ import { layout } from './lib/mix.mjs';
 import { ROOT, SKILL, loadFilm, paths } from './lib/paths.mjs';
 import { srt } from './lib/srt.mjs';
 
+// the names docs/index.html plays; docs/assets/video/LICENSE.md names them too
 const DOCS = {
-  video: join(ROOT, 'docs/assets/video/tour.mp4'),
-  poster: join(ROOT, 'docs/assets/video/tour-poster.jpg'),
+  video: join(ROOT, 'docs/assets/video/ng-origin-tour.mp4'),
+  poster: join(ROOT, 'docs/assets/video/poster.png'),
 };
 const LOUD = { I: -16, TP: -1.5, LRA: 11 };
 
@@ -29,6 +30,15 @@ export const titleOf = (film) => `ng-origin ${film} · voice: elevenlabs.io`;
 export function targets(film) {
   const p = paths(film);
   return [p.web, p.youtube, p.thumb, p.srt, DOCS.video, DOCS.poster];
+}
+
+// The docs page plays the web version and shows the thumbnail as its poster: [from, to] pairs.
+export function docsCopies(film) {
+  const p = paths(film);
+  return [
+    [p.web, DOCS.video],
+    [p.thumb, DOCS.poster],
+  ];
 }
 
 export const clobbered = (files, exists = existsSync) => files.filter((f) => exists(f));
@@ -106,8 +116,6 @@ export const posterArgs = ({ master, out, width, height, from = 0 }) => [
   '1',
   '-vf',
   `scale=${width}:${height}:flags=lanczos`,
-  // a JPEG for the docs poster: a fraction of the PNG's size for the same frame
-  ...(/\.jpe?g$/.test(out) ? ['-q:v', '3'] : []),
   out,
 ];
 
@@ -223,14 +231,13 @@ async function main(name, { force, skipRender, docs }) {
   const p = paths(name);
   if (docs) {
     if (film.kind !== 'tour') throw new Error('--docs is for the tour only');
-    for (const f of [p.web, p.master]) if (!existsSync(f)) throw new Error(`${f} is missing: deliver the tour first`);
-    stopIfClobbering([DOCS.video, DOCS.poster], force);
-    copyFileSync(p.web, DOCS.video);
-    const from = titleStart(
-      film.scenes(sceneCtx(JSON.parse(readFileSync(p.coords, 'utf8')))),
-      JSON.parse(readFileSync(p.voiceJson, 'utf8')),
+    const copies = docsCopies(name);
+    for (const [from] of copies) if (!existsSync(from)) throw new Error(`${from} is missing: deliver the tour first`);
+    stopIfClobbering(
+      copies.map(([, to]) => to),
+      force,
     );
-    ff(posterArgs({ master: p.master, out: DOCS.poster, width: 1920, height: 1080, from }));
+    for (const [from, to] of copies) copyFileSync(from, to);
     console.log(`${DOCS.video} (${mb(DOCS.video).toFixed(1)} MB) and ${DOCS.poster} written`);
     return;
   }
