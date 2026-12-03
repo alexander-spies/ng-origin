@@ -8,6 +8,7 @@ A flat, precise identity: a magenta shield around a location pin with a crosshai
 - `logo-stacked-light.svg`, `logo-stacked-dark.svg`: stacked lockups
 - `logo-monochrome-black.svg`, `logo-monochrome-white.svg`: single-color lockups
 - `logo-symbol.svg`: the symbol alone, with PNG renders `logo-symbol-512.png` and `logo-symbol-32.png`
+- `logo-symbol-dark.svg`: the symbol alone for dark surfaces, with a white pin and crosshair
 - `banner-light.svg`, `banner-dark.svg`: README banners, 1280 × 320
 - `how-it-works-light.svg`, `how-it-works-dark.svg`: the workflow graphic, 1600 × 700
 - `social-preview.svg`, `social-preview.png`: GitHub social preview, 1280 × 640

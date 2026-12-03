@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>ng-origin</title><desc>Flat magenta polygon shield containing a white location pin and crosshair, with a magenta origin point.</desc><g transform="translate(0 0) scale(1.0)">
+      <path d="M256 28 L472 132 L438 386 L256 494 L74 386 L40 132 Z" fill="none" stroke="#FF00C8" stroke-width="31" stroke-linejoin="miter"/>
+      <path d="M256 112 C183 112 129 170 129 242 C129 290 155 333 190 373 L256 455 L322 373 C357 333 383 290 383 242 C383 170 329 112 256 112 Z" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linejoin="round"/>
+      <path d="M256 103 V151 M256 335 V373 M104 242 H151 M361 242 H408" fill="none" stroke="#FFFFFF" stroke-width="25" stroke-linecap="round"/>
+      <circle cx="256" cy="242" r="42" fill="#FF00C8"/>
+    </g></svg>

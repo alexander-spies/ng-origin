@@ -92,6 +92,13 @@ test('the social preview is an absolute URL on the Pages host', () => {
   assert.equal(image, 'https://alexander-spies.github.io/ng-origin/assets/brand/social-preview.png');
 });
 
+test("the header's shield has a white pin, so it shows on the dark ground", () => {
+  const src = page.match(/<a class="brand"[^>]*>\s*<img src="([^"]+)"/)[1];
+  const svg = readFileSync(join(DOCS, src), 'utf8');
+  const strokes = [...svg.matchAll(/stroke="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase());
+  assert.deepEqual([...new Set(strokes)].sort(), ['#FF00C8', '#FFFFFF']);
+});
+
 test('GitHub Pages serves the files as they are', () => {
   assert.ok(existsSync(join(DOCS, '.nojekyll')));
 });
