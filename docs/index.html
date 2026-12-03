@@ -119,6 +119,9 @@
         max-width: 640px;
         margin: 0;
       }
+      .film {
+        margin: 8px 0 0;
+      }
       .film video {
         width: 100%;
         aspect-ratio: 16/9;
@@ -188,6 +191,11 @@
       pre .k {
         color: var(--muted);
       }
+      /* As wide as the longest line, so a highlighted row keeps its band when the block scrolls on a phone. */
+      pre .rows {
+        display: inline-block;
+        min-width: 100%;
+      }
       pre .hi {
         display: block;
         margin: 0 -20px;
@@ -244,6 +252,7 @@
         font-family: 'JetBrains Mono', monospace;
         font-size: 14px;
         width: 220px;
+        color: var(--text);
       }
       td:last-child {
         color: var(--muted);
@@ -341,16 +350,16 @@
       <section>
         <h2>What gets copied</h2>
         <!-- prettier-ignore -->
-        <pre><span class="k">Page:</span> /dashboard · route dashboard → DashboardPage (src/app/dashboard/dashboard-page.ts:13)
+        <pre><span class="rows"><span class="k">Page:</span> /dashboard · route dashboard → DashboardPage (src/app/dashboard/dashboard-page.ts:13)
 <span class="k">Element:</span> &lt;button&gt; "Archive"
 <span class="k">Inside:</span> UiButton &lt;button ui-button&gt; (ui-kit) · variant=primary
 <span class="hi"><span class="k">Declared in:</span> Widget (src/app/widget/widget.ts:15)</span><span class="k">Projected into:</span> CardShell (src/app/card-shell/card-shell.ts:13)
 <span class="hi"><span class="k">Template:</span> src/app/widget/widget.html:2</span><span class="k">Find:</span> widget.archive
 <span class="k">Chain:</span> Widget &gt; DashboardPage
-<span class="k">Context:</span> lang=en · viewport=1440×900 (xl)</pre>
+<span class="k">Context:</span> lang=en · viewport=1440×900 (xl)</span></pre>
         <p class="note">
           Not the wrapper, not the library: the component that declares the element, and its template line (Angular
-          22.1.4+).
+          22.1.4+ with <code>enableTemplateSourceLocations</code> in a development tsconfig).
         </p>
       </section>
 
@@ -408,7 +417,12 @@ export const appConfig: ApplicationConfig = {
       </section>
 
       <footer>
-        <span>MIT</span>
+        <span
+          >Code: MIT ·
+          <a href="https://github.com/alexander-spies/ng-origin/blob/main/docs/assets/video/LICENSE.md"
+            >Film licence</a
+          ></span
+        >
         <span>
           <a href="https://github.com/alexander-spies/ng-origin#readme">README</a> ·
           <a href="https://github.com/alexander-spies/ng-origin">GitHub</a> ·

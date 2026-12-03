@@ -24,6 +24,16 @@ test('the install command and the provider import match the README', () => {
   }
 });
 
+test('the Template line names the setup the README requires for it', () => {
+  for (const text of [page, readme]) assert.ok(text.includes('enableTemplateSourceLocations'));
+});
+
+test('the footer keeps the code licence apart from the film', () => {
+  assert.ok(page.includes('Code: MIT'), 'footer should say Code: MIT');
+  assert.ok(page.includes('https://github.com/alexander-spies/ng-origin/blob/main/docs/assets/video/LICENSE.md'));
+  assert.doesNotMatch(page, /<span>MIT<\/span>/);
+});
+
 test('every local reference is relative and exists under docs/', () => {
   const refs = [...attrs('src'), ...attrs('href'), ...attrs('poster'), ...cssUrls()].filter(
     (ref) => !(anchorHrefs.has(ref) && /^(https?:|mailto:|#|\.\/$)/.test(ref)) && !/^https?:/.test(ref),
