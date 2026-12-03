@@ -27,7 +27,7 @@ const CHANGELOG = (unreleased) =>
 const NPM = `#!/bin/bash
 echo "npm $* (cwd: $(pwd))" >> "$STUB_LOG"
 case "$1" in
-  whoami) echo tester ;;
+  whoami) echo tester; exit "\${NPM_WHOAMI_EXIT:-0}" ;;
   view) echo "npm error code E404" >&2; exit 1 ;;
   run) if [[ "$2" == "ci" ]]; then exit "\${NPM_CI_EXIT:-0}"; fi ;;
   publish) exit "\${NPM_PUBLISH_EXIT:-0}" ;;
@@ -98,12 +98,32 @@ test('a patch release bumps, publishes from dist, commits the two files, tags, p
     git(fx.root, 'show', '--name-only', '--format=', 'HEAD'),
     'CHANGELOG.md\nprojects/ng-origin/package.json',
   );
-  assert.match(run.log, /npm publish --registry=https:\/\/registry\.npmjs\.org\/ \(cwd: .*\/dist\/ng-origin\)/);
+  assert.match(
+    run.log,
+    /npm publish --registry=https:\/\/registry\.npmjs\.org\/ --userconfig=\S*\/repo\/\.npmrc\.publish \(cwd: .*\/dist\/ng-origin\)/,
+  );
   assert.equal(git(fx.dir, '--git-dir=origin.git', 'tag'), 'v0.1.1');
   assert.match(
     run.log,
     /gh \[release\] \[create\] \[v0\.1\.1\].*\[### Added\n\n- Foo\.\].*\[--verify-tag\] \[--latest\]/s,
   );
+});
+
+test("every registry call keeps the npmjs token in the repo's ignored .npmrc.publish, not in ~/.npmrc", (t) => {
+  const fx = fixture(t);
+  const run = publish(fx, '4\ny\nn\n', { NPM_WHOAMI_EXIT: '1' });
+
+  assert.equal(run.status, 0, run.out);
+  const calls = run.log.split('\n').filter((line) => /^npm (whoami|login|view|publish)\b/.test(line));
+  assert.deepEqual([...new Set(calls.map((line) => line.split(' ')[1]))].sort(), ['login', 'view', 'whoami']);
+  for (const call of calls) {
+    assert.match(call, /--registry=https:\/\/registry\.npmjs\.org\/ --userconfig=\S*\/repo\/\.npmrc\.publish\b/, call);
+  }
+});
+
+test('.npmrc.publish is ignored by git', () => {
+  const ignored = spawnSync('git', ['check-ignore', '-q', '.npmrc.publish'], { cwd: join(SCRIPTS, '..') });
+  assert.equal(ignored.status, 0);
 });
 
 test('the printed revert line keeps CHANGELOG entries that were not staged', (t) => {

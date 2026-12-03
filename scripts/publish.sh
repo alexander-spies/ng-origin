@@ -8,9 +8,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# npm's public registry. The user's own npm config may point at another one, and this repo's .npmrc is tracked, so
-# every npm call names the registry and `npm login` keeps the token in ~/.npmrc, never in the repo.
+# npm's public registry, and the npm config that holds its token. The user's own ~/.npmrc may belong to another
+# registry (and may not be writable), and this repo's .npmrc is tracked, so every registry call names both: the token
+# lives in .npmrc.publish, which git ignores. `npm login` creates it on the first release.
 REGISTRY="https://registry.npmjs.org/"
+USERCONFIG="$ROOT_DIR/.npmrc.publish"
 
 # The only files a release changes and commits.
 RELEASE_FILES=(projects/ng-origin/package.json CHANGELOG.md)
@@ -58,7 +60,7 @@ preflight_checks() {
   local answer branch behind others
   header "Preflight checks"
 
-  if ! npm whoami --registry="$REGISTRY" &>/dev/null; then
+  if ! npm whoami --registry="$REGISTRY" --userconfig="$USERCONFIG" &>/dev/null; then
     warn "Not logged in to npm"
     echo ""
     read -rp "  Run npm login? (y/n) " answer
@@ -66,9 +68,9 @@ preflight_checks() {
       err "Cannot publish without npm login"
       exit 1
     fi
-    npm login --registry="$REGISTRY"
+    npm login --registry="$REGISTRY" --userconfig="$USERCONFIG"
   fi
-  ok "npm authenticated as $(npm whoami --registry="$REGISTRY")"
+  ok "npm authenticated as $(npm whoami --registry="$REGISTRY" --userconfig="$USERCONFIG")"
 
   branch=$(git rev-parse --abbrev-ref HEAD)
   if [[ "$branch" != "main" ]]; then
@@ -108,7 +110,7 @@ preflight_checks() {
 # Whether npm already has this version. A missing package or version makes `npm view` fail, which reads as no.
 already_published() {
   local version="$1" found
-  found=$(npm view "ng-origin@$version" version --registry="$REGISTRY" 2>/dev/null) || return 1
+  found=$(npm view "ng-origin@$version" version --registry="$REGISTRY" --userconfig="$USERCONFIG" 2>/dev/null) || return 1
   [[ "$found" == "$version" ]]
 }
 
@@ -146,7 +148,7 @@ confirm_publish() {
 publish_package() {
   local version="$1" bumped="$2"
   header "Publishing ng-origin@$version"
-  if ! (cd dist/ng-origin && npm publish --registry="$REGISTRY"); then
+  if ! (cd dist/ng-origin && npm publish --registry="$REGISTRY" --userconfig="$USERCONFIG"); then
     err "npm publish failed, ng-origin@$version is not on npm"
     if [[ "$bumped" == "yes" ]]; then
       warn "The bump stays in the working tree. Once npm works, resume with option 4 (Publish current), or undo it with: $REVERT"

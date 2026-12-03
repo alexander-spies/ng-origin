@@ -35,6 +35,9 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
+# npmjs token for scripts/publish.sh
+/.npmrc.publish
+
 # Product film (origin-video skill)
 /.videos
 .agents/skills/origin-video/node_modules
