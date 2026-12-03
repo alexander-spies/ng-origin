@@ -38,6 +38,29 @@ Thumbs.db
 # npmjs token for scripts/publish.sh
 /.npmrc.publish
 
+# AI agent config: project skills live in .agents/skills (Codex and Copilot read it natively), .claude/skills holds one
+# relative symlink per skill for Claude Code. Only the origin-* skills and agents are tracked; personal skills and
+# agents without the prefix, settings and the like stay local.
+# No trailing slash on the .claude/skills entry: git stores the symlinks as files, not directories.
+!/.agents
+/.agents/*
+!/.agents/skills
+/.agents/skills/*
+!/.agents/skills/origin-*
+!/.claude
+/.claude/*
+!/.claude/skills
+/.claude/skills/*
+!/.claude/skills/origin-*
+!/.claude/agents
+/.claude/agents/*
+!/.claude/agents/origin-*.md
+/.agents/**/.DS_Store
+/.claude/**/.DS_Store
+# CLAUDE.md is a symlink to AGENTS.md and shared (overrides a global ignore); personal notes go into CLAUDE.local.md
+!/CLAUDE.md
+CLAUDE.local.md
+
 # Product film (origin-video skill)
 /.videos
 
