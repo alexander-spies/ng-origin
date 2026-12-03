@@ -99,6 +99,24 @@ test("the header's shield has a white pin, so it shows on the dark ground", () =
   assert.deepEqual([...new Set(strokes)].sort(), ['#FF00C8', '#FFFFFF']);
 });
 
+test("the favicon's pin is dark on a light tab strip and white on a dark one, with a PNG fallback", () => {
+  const icons = [...page.matchAll(/<link\s[^>]*rel="icon"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(
+    icons.some((link) => link.includes('type="image/png"')),
+    'no PNG fallback',
+  );
+  // Last, so browsers that read SVG favicons take it over the PNG.
+  const svgLink = icons.at(-1);
+  assert.match(svgLink, /type="image\/svg\+xml"/);
+  const svg = readFileSync(join(DOCS, svgLink.match(/href="([^"]+)"/)[1]), 'utf8');
+  const dark = svg.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*\.([\w-]+)\s*\{\s*stroke:\s*(#[0-9A-Fa-f]{6})/);
+  assert.ok(dark, 'no rule for a dark color scheme');
+  assert.equal(dark[2].toUpperCase(), '#FFFFFF');
+  const pin = [...svg.matchAll(new RegExp(`<path[^>]*class="${dark[1]}"[^>]*>`, 'g'))];
+  const strokes = pin.map((m) => m[0].match(/stroke="(#[0-9A-Fa-f]{6})"/)[1].toUpperCase());
+  assert.deepEqual(strokes, ['#1A1A1A', '#1A1A1A'], 'pin and crosshair');
+});
+
 test('GitHub Pages serves the files as they are', () => {
   assert.ok(existsSync(join(DOCS, '.nojekyll')));
 });
