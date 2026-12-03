@@ -55,12 +55,14 @@ test('nothing is loaded from another site', () => {
   assert.doesNotMatch(page, /<script\s[^>]*src=/);
 });
 
-test('the film neither autoplays nor preloads, and has a poster', () => {
+test('the film neither autoplays nor preloads, has a poster, and plays with sound once clicked', () => {
   const video = page.match(/<video\s[^>]*>/)?.[0] ?? '';
-  for (const part of ['controls', 'muted', 'playsinline', 'preload="none"', 'poster="']) {
+  for (const part of ['controls', 'playsinline', 'preload="none"', 'poster="']) {
     assert.ok(video.includes(part), `video lacks ${part}: ${video}`);
   }
   assert.doesNotMatch(video, /autoplay/);
+  // The user's call (2026-12-03): without autoplay, `muted` would only start every click-to-play without the voice.
+  assert.doesNotMatch(video, /\bmuted\b/);
 });
 
 test('the film carries its voice credit and a licence that is not MIT', () => {
