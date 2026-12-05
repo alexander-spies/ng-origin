@@ -14,6 +14,8 @@ module.exports = tseslint.config(
   },
   {
     files: ['**/*.html'],
+    // The GitHub Pages site is plain HTML, not an Angular template.
+    ignores: ['docs/**'],
     extends: [...angular.configs.templateRecommended],
     rules: {},
   },
