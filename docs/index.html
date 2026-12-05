@@ -410,9 +410,31 @@ export const appConfig: ApplicationConfig = {
 };</pre>
           <button class="copy" type="button">Copy</button>
         </div>
+        <div class="code">
+          <!-- prettier-ignore -->
+          <pre><span class="c">// app.config.ts, with your prefixes</span>
+import { ApplicationConfig, isDevMode } from '@angular/core';
+import { provideNgOrigin, type NgOriginConfig } from 'ng-origin';
+
+const ngOrigin: NgOriginConfig = {
+  <span class="c">// The app's own CSS classes: the longest match is an anchor in the Find line.</span>
+  appPrefixes: ['app-'],
+  <span class="c">// Selector prefix → package, named in the Inside line. mat- and cdk- are built in.</span>
+  libraries: {
+    'ui-': '@acme/ui-kit',
+    'chart-': '@acme/charts',
+    'nz-': 'ng-zorro-antd',
+  },
+};
+
+export const appConfig: ApplicationConfig = {
+  providers: [isDevMode() ? [provideNgOrigin(ngOrigin)] : []],
+};</pre>
+          <button class="copy" type="button">Copy</button>
+        </div>
         <p class="note">
-          NgModule apps add it to the root module's providers. Options for library prefixes, breakpoints and translation
-          keys are in the <a href="https://github.com/alexander-spies/ng-origin#readme">README</a>.
+          NgModule apps add it to the root module's providers. Options for breakpoints, translation keys, context and
+          redaction are in the <a href="https://github.com/alexander-spies/ng-origin#readme">README</a>.
         </p>
       </section>
 
